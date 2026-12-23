@@ -38,6 +38,7 @@ Kalau folder clone dipindah, jalankan `pasang.py` lagi.
 ## Windows
 
 - Di PowerShell pakai `r3d.cmd` dan `py buka.py`. Di Git Bash, `r3d` dan `buka.sh` bisa dipakai.
+- `r3d` memakai Python milik uv, diunduh otomatis kalau belum ada. Python lain di PATH tidak dipakai.
 - Mengubah ukuran lewat panel menjalankan `bangun.sh`, jadi butuh Git for Windows.
 - Antrean render hanya berlaku antar `r3d`. Blender yang dijalankan di luar `r3d` tidak terdeteksi.
 

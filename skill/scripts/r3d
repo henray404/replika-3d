@@ -2,4 +2,5 @@
 # Satu pintu semua alat replika. Jalankan dari folder proyek: r3d <perintah>. Daftar perintah: r3d
 D=$(dirname "$(realpath "$0")")
 export PYTHONUTF8=1
+case "$(uname)" in MINGW*|MSYS*) export UV_PYTHON_PREFERENCE=only-managed; unset VIRTUAL_ENV;; esac  # python di PATH Windows sering milik aplikasi lain
 exec uv run -q --no-project --with numpy --with scipy --with trimesh --with pillow --with opencv-python-headless python "$D/proyek.py" "$@"

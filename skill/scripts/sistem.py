@@ -6,6 +6,9 @@ WINDOWS = os.name == "nt"
 KUNCI_GPU = Path(tempfile.gettempdir() if WINDOWS else "/tmp") / "r3d-gpu.lock"
 LEPAS = dict(creationflags=subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP) if WINDOWS else dict(start_new_session=True)
 
+# Di Windows uv menghapus lingkungan sementaranya begitu perintah induk selesai, jadi proses latar memanggil uv sendiri
+SAYA = [str(Path(__file__).with_name("r3d.cmd"))] if WINDOWS else [sys.executable, str(Path(__file__).with_name("proyek.py"))]
+
 
 def kunci(k, tunggu=True):
     """Kunci berkas terbuka k sampai ditutup. False kalau sedang dipakai dan tidak boleh menunggu."""

@@ -5,7 +5,7 @@ import json, os, shutil, sys, time, zipfile
 from contextlib import contextmanager
 from pathlib import Path
 
-AKAR = Path(os.environ.get("PANEL_AKAR") or Path(os.path.abspath(__file__)).parent.parent)  # tanpa resolve: folder viewer bisa berupa tautan ke clone
+AKAR = Path(os.environ.get("PANEL_AKAR") or Path(os.path.abspath(sys.argv[0])).parent.parent)  # dari jalur yang dipanggil, karena folder viewer bisa berupa tautan ke clone
 SUMBER = {".py", ".sculta", ".sh", ".json", ".toml", ".js", ".mjs", ".scad"}
 
 

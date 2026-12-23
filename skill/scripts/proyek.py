@@ -16,7 +16,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import cv2
 import numpy as np
-from sistem import blender, kunci, KUNCI_GPU, LEPAS
+from sistem import blender, kunci, KUNCI_GPU, LEPAS, SAYA
 
 SINI = Path(__file__).resolve().parent
 TAHAP = ["referensi", "kamera", "bentuk", "detail", "akhir"]
@@ -237,7 +237,7 @@ def main(a):
     if p in OTOMATIS: tahap(OTOMATIS[p], True)
     if p == "akhir":  # proses terpisah, supaya AI bisa menulis laporan sambil menunggu
         Path("render").mkdir(exist_ok=True)
-        with open("render/akhir.log", "w") as log: subprocess.Popen([sys.executable, __file__, "akhir-kerja", *a], stdout=log, stderr=log, stdin=subprocess.DEVNULL, **LEPAS)
+        with open("render/akhir.log", "w") as log: subprocess.Popen([*SAYA, "akhir-kerja", *a], stdout=log, stderr=log, stdin=subprocess.DEVNULL, **LEPAS)
         print("render akhir berjalan di latar belakang. Selesai kalau render/akhir.log berisi SELESAI"); return
     t = time.time(); kode = 1
     try:

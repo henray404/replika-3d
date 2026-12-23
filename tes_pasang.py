@@ -40,6 +40,7 @@ try:
         assert all((p / "SKILL.md").is_file() for p in (s, u)) and (v / "live.py").is_file() and s.is_symlink() != salin and (h / "Documents/3d/dudukan-hp/model.glb").is_file()
         assert ATURAN in isi(h / X) and ATURAN.replace("\n", "\r\n") in isi(h / C) and all(isi(h / k).startswith(t) for k, t in lama.items())
         assert sorted(isi(p) for p in (h / ".replika-3d/cadangan").glob("*/*")) == sorted(lama.values())
+        subprocess.run([sys.executable, str(v / "live.py"), "coba", "10", "Mulai"], check=True); assert (h / "Documents/3d/coba/live.json").is_file(), "panel menulis di luar ~/Documents/3d"
         kini = {k: isi(h / k) for k in lama}; pasang(h, "default", salin=salin); assert kini == {k: isi(h / k) for k in lama}, "ulang mengubah berkas"
         (h / C).write_bytes((isi(h / C) + "tambahan\r\n").encode())
         pasang(h, "manual", salin=salin); assert isi(h / C) == lama[C] + "tambahan\r\n" and isi(h / X) == lama[X]
