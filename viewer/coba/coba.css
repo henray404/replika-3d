@@ -1,0 +1,30 @@
+.coba{height:100%;width:100%;display:flex;flex-direction:column;color:var(--text);background:var(--panel);font:13px/1.4 system-ui;container-type:inline-size;position:relative;color-scheme:light;overflow:hidden}
+.coba .arena{flex:1;min-height:0;position:relative;overflow:hidden;background:#efe9dc}
+.coba canvas{width:100%;height:100%;touch-action:none;cursor:grab}
+.coba canvas:active{cursor:grabbing}
+.coba .bar,.coba .pin,.coba .form{position:absolute;background:var(--panel);border-radius:11px;box-shadow:var(--shadow);padding:3px;display:flex;gap:2px;max-width:calc(100% - 16px)}
+.coba .atas{right:10px;top:10px}
+.coba .bawah{left:50%;transform:translateX(-50%);bottom:10px;white-space:nowrap}
+.coba button{font-size:12px;font-weight:500;line-height:17px;padding:7px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.coba button[aria-pressed=true],.coba button:hover{background:var(--tint);color:var(--blue)}
+.coba .pin{flex-direction:column;padding:2px;border-radius:9px;max-width:43%;max-height:35%;overflow:auto}
+.coba .pin button{padding:5px 9px;flex:none;text-align:left}
+.coba .pin button+button{border-top:1px solid var(--line);border-radius:0}
+.coba .garis{height:1px;background:#fff;box-shadow:0 1px 2px #0004;position:absolute;transform-origin:left;pointer-events:none}
+.coba .garis:before{content:'';position:absolute;width:6px;height:6px;left:-3px;top:-3px;background:white;border-radius:50%;box-shadow:0 1px 4px #0004}
+.coba .data{display:flex;justify-content:center;flex-wrap:wrap;gap:8px 24px;align-items:center;padding:10px 12px;max-height:37%;overflow:auto}
+.coba label{display:grid;grid-template-columns:auto minmax(45px,1fr) 46px;align-items:center;gap:9px;flex:1;max-width:300px;min-width:min(210px,100%);font-size:12px}
+.coba input{accent-color:var(--blue);width:100%}
+.coba output{font-variant-numeric:tabular-nums;text-align:right}
+.coba .info{flex-basis:100%;color:var(--muted);text-align:center;font-size:12px}
+.coba .minta{background:var(--tint);color:var(--blue)}
+.coba .form{bottom:54px;left:50%;transform:translateX(-50%);width:330px;flex-wrap:wrap;padding:10px;justify-content:flex-end}
+.coba textarea{width:100%;padding:8px;background:var(--bg);resize:none}
+@container(max-width:420px){.coba button{padding:6px 7px}.coba .pin button{font-size:11px;padding:5px 6px}.coba .data{gap:6px}}
+.coba .percobaan{flex-basis:100%;display:flex;justify-content:center;gap:4px}
+.coba .percobaan button{background:var(--bg);border:1px solid var(--line);border-radius:9px}
+.coba .percobaan button:hover,.coba .percobaan button[aria-pressed=true]{color:var(--blue);background:var(--tint)}
+@container(max-width:420px){
+ .coba .percobaan{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .coba .percobaan button:last-child:nth-child(odd){grid-column:1/-1}
+}

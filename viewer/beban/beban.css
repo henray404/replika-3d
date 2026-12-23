@@ -1,0 +1,73 @@
+.beban { position:absolute; inset:0; display:grid; grid-template-columns:minmax(0,1fr) clamp(264px,34vw,330px); overflow:hidden; background:var(--bg); color:var(--text) }
+.beban .bb-panggung { position:relative; min-width:0; min-height:0; overflow:hidden }
+.beban canvas { position:absolute; inset:0; display:block; touch-action:none }
+.beban .bb-panggung[data-alat] canvas { cursor:crosshair }
+.beban .bb-coret { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; overflow:hidden }
+.beban .bb-coret g { pointer-events:auto; cursor:grab; touch-action:none }
+.beban .bb-coret .pegang { stroke:transparent; stroke-width:20 }
+.beban .bb-coret .alas { stroke:#fff; stroke-width:7; stroke-linecap:round }
+.beban .bb-coret .batang { stroke:var(--gaya,#8d2b8f); stroke-width:4 }
+.beban .bb-coret path { fill:var(--gaya,#8d2b8f); stroke:#fff; stroke-width:1.5 }
+.beban .bb-coret circle { fill:#fff; stroke:var(--gaya,#8d2b8f); stroke-width:2.5; cursor:ns-resize }
+.beban .bb-coret .naikturun { fill:var(--gaya,#8d2b8f); stroke:none; pointer-events:none }
+.beban .bb-coret line.tali { stroke:#55555a; stroke-width:1.2 }
+.beban .bb-coret g[data-aktif] { --gaya:#2a67c4 }
+.beban .bb-label { position:absolute; left:0; top:0; max-width:170px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; border:1.5px solid #fff; border-radius:14px; padding:3px 10px; font-size:12px; color:#fff; background:#8d2b8f; box-shadow:0 1px 4px #0003 }
+.beban .bb-label:hover { background:#762378 }
+.beban .bb-label.tumpuan, .beban .bb-label.tumpuan:hover { background:#4b4b4f }
+.beban .bb-label.pusat, .beban .bb-label.pusat:hover { background:#8a4b12 }
+.beban .bb-label[aria-pressed=true], .beban .bb-label[aria-pressed=true]:hover { background:#2a67c4 }
+.beban .bb-skenario { position:absolute; z-index:2; left:8px; right:8px; top:8px; display:flex; gap:4px; overflow-x:auto; scrollbar-width:none; padding:1px }
+.beban .bb-skenario button { flex:none; display:flex; align-items:center; gap:6px; padding:6px 11px; background:var(--panel); border:1px solid var(--line) }
+.beban .bb-skenario button[aria-pressed=true] { background:var(--tint); color:var(--blue); border-color:transparent }
+.beban .bb-skenario small { color:var(--muted); font-size:11px }
+.beban .bb-skenario i { width:0; height:0; border:5px solid transparent; border-top:0; border-bottom:9px solid #c62b1f }
+.beban .bb-skenario i.ragu { border-bottom-color:#c98a13 }
+.beban .bb-alat { position:absolute; z-index:2; left:50%; bottom:8px; transform:translateX(-50%); display:flex; gap:2px; padding:4px; background:var(--panel); border:1px solid var(--line); border-radius:13px; box-shadow:var(--shadow); white-space:nowrap }
+.beban .bb-alat button { display:flex; align-items:center; gap:6px }
+.beban .bb-alat button[aria-pressed=true] { color:var(--blue); background:var(--tint) }
+.beban .bb-petunjuk { position:absolute; z-index:2; left:50%; bottom:58px; transform:translateX(-50%); width:max-content; max-width:calc(100% - 20px); padding:5px 11px; font-size:12px; border-radius:9px; background:var(--text); color:var(--panel) }
+.beban .bb-laci { margin:8px 8px 8px 0; align-self:start; max-height:calc(100% - 16px); overflow:auto; scrollbar-width:thin; background:var(--panel); border:1px solid var(--line); border-radius:13px; box-shadow:var(--shadow); padding:4px 13px 12px; overflow-wrap:anywhere }
+.beban .bb-dua { display:flex; justify-content:space-between; align-items:baseline; gap:10px }
+.beban .bb-dua > :last-child { text-align:right; flex:none; max-width:55% }
+.beban .bb-dua b { font-size:15px; font-weight:600 }
+.beban .bb-dua small, .beban p { color:var(--muted); font-size:12px }
+.beban .bb-dua .tanda { font-size:12px; font-weight:600 }
+.beban p { margin:7px 0; line-height:1.42 }
+.beban .bb-hasil > .bb-dua:has(b) { margin-top:9px }
+.beban .merah, .beban .merah small { color:#b3261a }
+.beban .bb-info { background:#fdf1dc; color:#6b4708; border-radius:9px; padding:8px 10px }
+.beban .bb-salah { background:#fff0eb; color:#8f3215; border-radius:9px; padding:8px 10px }
+.beban .bb-pita { position:relative; height:17px; margin:7px 0 3px; border-radius:4px; background:#f7ead0; overflow:hidden }
+.beban .bb-pita i { position:absolute; inset:0 auto 0 0 }
+.beban .bb-pita b { position:absolute; top:0; bottom:0; width:3px; background:var(--text) }
+.beban .bb-skala { display:flex; justify-content:space-between; font-size:11px; color:var(--muted); font-variant-numeric:tabular-nums }
+.beban .bb-aksi { display:flex; flex-wrap:wrap; gap:6px; margin:9px 0 }
+.beban .bb-aksi button { background:var(--hover); padding:6px 10px }
+.beban .bb-aksi .biru { background:var(--tint); color:var(--blue) }
+.beban .bb-besar { display:flex; align-items:center; gap:8px; margin:9px 0 }
+.beban .bb-besar output { margin-left:auto; font-variant-numeric:tabular-nums }
+.beban .bb-besar input, .beban .bb-centang input { width:16px; height:16px }
+.beban progress { width:100%; height:6px; accent-color:var(--blue); display:block; margin:10px 0 }
+.beban h3 { font-size:13px; font-weight:600; margin:13px 0 6px; padding-top:11px; border-top:1px solid var(--line) }
+.beban .bb-baris { display:grid; grid-template-columns:92px minmax(0,1fr); align-items:center; gap:8px; margin:6px 0; font-size:12px; color:var(--muted) }
+.beban select, .beban input[type=text] { width:100%; max-width:none; min-width:0; background:var(--bg); border:1px solid var(--line); border-radius:7px; padding:6px 5px; font:12px system-ui; color:var(--text) }
+.beban input[type=number] { font-size:12px }
+.beban .bb-centang { display:flex; gap:8px; align-items:center; margin:8px 0; font-size:12px; color:var(--muted) }
+.beban .bb-item { border:1px solid var(--line); border-radius:10px; padding:5px 8px 7px; margin:6px 0 }
+.beban .bb-item[data-aktif] { border-color:#2a67c4 }
+.beban .bb-item header { display:flex; align-items:center; padding:0; border:0; background:none; font-size:12px }
+.beban .bb-item header span { flex:1; min-width:0 }
+.beban .bb-item header button { font-size:17px; line-height:1; padding:3px 7px; color:var(--muted) }
+.beban .bb-isi { display:grid; grid-template-columns:minmax(0,1fr) 58px; gap:5px }
+.beban .bb-isi.tiga { grid-template-columns:repeat(3,minmax(0,1fr)) }
+.beban .bb-isi label { font-size:11px; color:var(--muted) }
+.beban details { font-size:12px; color:var(--muted); margin-top:8px }
+.beban summary { cursor:pointer; padding:4px 0 }
+@media(max-width:579px) {
+  .beban { grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,1fr) minmax(0,46%) }
+  .beban .bb-laci { margin:0 6px 6px; max-height:none; align-self:stretch }
+  .beban .bb-alat button { padding:6px 8px; font-size:12px }
+  .beban .bb-label { max-width:118px; font-size:11px; padding:2px 8px }
+  .beban .bb-petunjuk { bottom:54px }
+}

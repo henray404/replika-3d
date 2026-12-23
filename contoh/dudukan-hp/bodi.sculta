@@ -1,0 +1,35 @@
+# Dudukan HP miring: dua part cetak, alas karet, dua baut M4. Sumbu X lebar, Y ke belakang, Z ke atas.
+units("mm")
+LEBAR = 75        # lebar alas dan sandaran
+SUDUT = 20        # kemiringan sandaran dari tegak
+TINGGI = 110      # panjang sandaran
+CELAH = 13        # tempat HP, jarak bibir ke sandaran
+T = 6             # tebal sandaran
+A = 8             # tebal alas
+BX = 22           # jarak baut dari tengah
+
+def miring(m) = m | rot(0 - SUDUT, 0, 0) | move(0, 0, A)
+_atas = box(300, 300, 300, z0=A)
+_kabel = box(14, 33, 60, at=(0, 0 - 13.5, 0))
+
+_blok = miring(box(LEBAR, 14, 60, at=(0, T + 7, 0))) | intersect(box(300, 300, 300, z0=A - 1))
+_bibir = box(LEBAR, 5, 13, at=(0, 0 - CELAH - 2.5, 0), z0=A - 1)
+_dasar = box(LEBAR, 105, A, at=(0, 12.5, 0), z0=0) | bevel(vertical, 8, segs=6)
+alas = _dasar | add(_blok) | add(_bibir) | cut(_kabel)
+  | cut([miring(cyl(2.2, 27, segs=48, axis=y, at=(s * BX, 8.5, 17))) for s in [-1, 1]])
+  | cut([miring(cyl(4.2, 8, segs=6) | rot(90, 0, 0) | move(s * BX, T + 14 - 3.4 + 4, 17)) for s in [-1, 1]])
+  | mat("pla_abu", color=(0.78, 0.81, 0.84), roughness=0.6)
+
+sandaran = miring(box(LEBAR, T, TINGGI + 10, at=(0, T / 2, TINGGI / 2 - 5))) | intersect(_atas)
+  | cut([miring(cyl(2.2, 27, segs=48, axis=y, at=(s * BX, 8.5, 17))) for s in [-1, 1]])
+  | cut([miring(cone(4.6, 2.2, 2.4, segs=48) | rot(-90, 0, 0) | move(s * BX, 1.19, 17)) for s in [-1, 1]])
+  | mat("pla_oranye", color=(0.86, 0.49, 0.30), roughness=0.6)
+
+def baut(s) = miring(cone(4, 2, 2, segs=48) | add(cyl(2, 18.5, segs=48, at=(0, 0, 9.75))) | rot(-90, 0, 0) | move(s * BX, 1.2, 17)) | mat("baja", color=(0.55, 0.57, 0.6), metallic=0.9, roughness=0.3)
+baut_kiri = baut(-1)
+baut_kanan = baut(1)
+def mur(s) = miring(cyl(3.95, 3.2, segs=6) | cut(cyl(2.05, 10, segs=48)) | rot(90, 0, 0) | move(s * BX, T + 14 - 1.75, 17)) | mat("baja", color=(0.55, 0.57, 0.6), metallic=0.9, roughness=0.3)
+mur_kiri = mur(-1)
+mur_kanan = mur(1)
+
+karet = box(LEBAR - 6, 99, 1, at=(0, 12.5, 0), z0=-1) | bevel(vertical, 6, segs=6) | cut(_kabel) | mat("karet", color=(0.16, 0.17, 0.18), roughness=0.9)

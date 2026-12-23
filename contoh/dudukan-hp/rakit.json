@@ -1,0 +1,24 @@
+{
+ "versi": "v1",
+ "sebelum": [{"judul": "Cek lebar HP dan casing", "catatan": "Celahnya 13 mm. Kalau HP plus casing lebih tebal dari 12 mm, ubah dulu celahnya di Editor."}],
+ "alat": ["Obeng sesuai kepala baut", "Gunting atau cutter", "Penggaris"],
+ "beli": [
+  {"nama": "Baut M4 × 20 kepala tirus", "jumlah": 2, "catatan": "Kepala tirus supaya rata dengan sandaran"},
+  {"nama": "Mur M4", "jumlah": 2, "catatan": "Lebar 7 mm"},
+  {"nama": "Lembar karet 1 mm berperekat", "jumlah": 1, "catatan": "Minimal 75 × 105 mm"}
+ ],
+ "part": [
+  {"pola": "^alas$", "nama": "Alas", "cara": "cetak", "jumlah": 1, "bahan": "PLA", "putar": [0, 0, 0], "catatan": "Cetak dengan sisi bawah menempel bed"},
+  {"pola": "^sandaran$", "nama": "Sandaran", "cara": "cetak", "jumlah": 1, "bahan": "PLA", "putar": [-70, 0, 0], "catatan": "Cetak rebah, sisi belakang menempel bed"},
+  {"pola": "^karet$", "nama": "Alas karet", "cara": "potong", "jumlah": 1, "bahan": "Karet 1 mm", "putar": [0, 0, 0], "catatan": "Potong mengikuti pola"},
+  {"pola": "^baut_", "nama": "Baut M4 × 20", "cara": "beli", "jumlah": 2},
+  {"pola": "^mur_", "nama": "Mur M4", "cara": "beli", "jumlah": 2}
+ ],
+ "langkah": [
+  {"judul": "Siapkan alas", "catatan": "Bersihkan sisa cetakan dari dua lubang baut dan kantong mur.", "part": ["^alas$"], "dari": [0, 0, 60], "alat": []},
+  {"judul": "Tempel karet di bawah alas", "catatan": "Potong karet mengikuti pola, lalu paskan lubang kabelnya.", "part": ["^karet$"], "dari": [0, 0, -50], "alat": ["Gunting atau cutter"]},
+  {"judul": "Pasang sandaran", "catatan": "Letakkan sandaran rapat ke blok miring sampai lubangnya segaris.", "part": ["^sandaran$"], "dari": [0, -30, 80], "alat": []},
+  {"judul": "Masukkan mur", "catatan": "Tekan mur ke kantong segi enam di belakang blok.", "part": ["^mur_"], "dari": [0, 50, -18], "alat": []},
+  {"judul": "Kencangkan baut", "catatan": "Masukkan baut dari depan. Berhenti begitu kepalanya rata, supaya plastiknya tidak retak.", "part": ["^baut_"], "dari": [0, -50, 18], "alat": ["Obeng sesuai kepala baut"]}
+ ]
+}

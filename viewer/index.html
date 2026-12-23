@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Panel 3D</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="panel.css">
+<link rel="stylesheet" href="rakit.css">
+<link rel="stylesheet" href="beban/beban.css">
+<script type="importmap">{"imports":{"three-mesh-bvh":"https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.9.11/build/index.module.js","three-bvh-csg":"https://cdn.jsdelivr.net/npm/three-bvh-csg@0.0.19/build/index.module.js","three":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js","a/":"https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"}}</script>
+</head>
+<body>
+<header>
+  <div id="ruang-mode" role="group" aria-label="Mode">
+  </div>
+  <h1 id="judul">Memuat…</h1>
+  <button id="ulang" title="Putar ulang perakitan" aria-label="Putar ulang"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button>
+  <button id="riwayat" data-buka="versi" aria-label="Riwayat versi" title="Riwayat versi">Versi</button>
+  <button data-buka="file" title="Impor dan ekspor" aria-label="Impor dan ekspor"><svg viewBox="0 0 24 24"><path d="M4 8V4h16v4M12 3v13m-5-5 5 5 5-5M3 15v6h18v-6"/></svg></button>
+</header>
+
+<section id="wadah-mode" hidden></section>
+<section id="rakit" hidden aria-label="Rakit">
+  <div id="panggung"><div id="nomor-bed" hidden></div></div>
+  <div id="tab-rakit" role="group" aria-label="Panduan">
+    <button id="langkah-rakit" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12M3 5h1v3M3 12h2l-2 3h2M3 18h2l-1 1 1 1H3"/></svg>Langkah</button>
+    <button id="part-rakit" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5M12 12v10"/></svg>Part</button>
+  </div>
+  <aside id="laci-rakit">
+    <div id="pesan-rakit" role="status" hidden></div>
+    <div id="isi-rakit"></div>
+    <div id="aksi-rakit"></div>
+  </aside>
+</section>
+<main id="v">
+  <svg id="coret" aria-hidden="true">
+    <g id="gukur"><line/><line/><circle r="4"/><circle r="4"/></g>
+    <line id="penghubung"/>
+    <use href="#garis"/><path id="garis"/>
+  </svg>
+  <div id="mulai" hidden>Mulai terbentuk…</div>
+  <output id="jarak" hidden></output>
+
+  <nav id="alat" aria-label="Tampilan model">
+    <button id="reset" title="Posisi awal (4)">Awal</button>
+    <button data-buka="pandang" title="Pandangan" aria-label="Pandangan" aria-controls="l-pandang"><svg viewBox="0 0 24 24"><path d="M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5M12 12v10"/></svg></button>
+    <button data-buka="urai" title="Urai" aria-label="Urai" aria-controls="l-urai"><svg viewBox="0 0 24 24"><path d="M2 8l10-5 10 5-10 5zM3 12l9 5 9-5M3 16l9 5 9-5"/></svg></button>
+    <button data-buka="potong" title="Potong" aria-label="Potong" aria-controls="l-potong"><svg viewBox="0 0 24 24"><path d="M4 8l13-5v13L4 21zM13 2L9 22"/></svg></button>
+    <button data-buka="gaya" title="Gaya" aria-label="Gaya" aria-controls="l-gaya"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 0 0 .1M7 18Q18 17 18 7"/></svg></button>
+    <button data-buka="bagian">Part</button>
+  </nav>
+  <section class="laci" id="l-pandang" hidden>
+    <h2>Pandangan</h2>
+    <button class="baris" id="awal">Posisi awal <kbd>4</kbd></button>
+    <button class="baris" id="pas">Paskan ke layar <kbd>F</kbd></button>
+    <label class="baris"><input type="checkbox" id="putar"> Putar pelan</label>
+    <div id="simpanan"></div>
+    <button class="baris" id="simpan">Simpan pandangan ini</button>
+  </section>
+  <section class="laci" id="l-urai" hidden>
+    <h2>Urai</h2>
+    <label>Jarak part <output id="nurai">0%</output><input type="range" id="urai" min="0" max="1" step=".01" value="0"></label>
+  </section>
+  <section class="laci" id="l-potong" hidden>
+    <h2>Potong</h2>
+    <div class="pilihan" id="sumbu" role="radiogroup" aria-label="Arah potong">
+      <button role="radio" data-n="x" aria-checked="true">Samping</button><button role="radio" data-n="z" aria-checked="false">Depan</button><button role="radio" data-n="y" aria-checked="false">Atas</button>
+    </div>
+    <label>Kedalaman <output id="npotong">utuh</output><input type="range" id="potong" min="0" max="1" step=".005" value="0"></label>
+  </section>
+  <section class="laci" id="l-gaya" hidden>
+    <h2>Gaya</h2>
+    <div class="pilihan" id="gaya" role="radiogroup" aria-label="Gaya tampilan">
+      <button role="radio" data-n="gambar" aria-checked="true">Gambar</button><button role="radio" data-n="nyata" aria-checked="false">Nyata</button><button role="radio" data-n="tembus" aria-checked="false">Tembus</button>
+    </div>
+  </section>
+  <section class="laci" id="l-bagian" hidden>
+    <button class="baris" id="semua" hidden>Tampilkan semua</button>
+    <div id="daftar"></div>
+  </section>
+
+  <section class="laci" id="l-versi" hidden>
+    <h2>Versi model</h2>
+    <select id="versi" aria-label="Versi"></select>
+    <p id="keterangan"></p>
+    <button id="banding" class="baris">Lihat yang berubah</button>
+    <div id="beda" hidden></div>
+    <button id="pulih" class="baris">Pulihkan versi ini</button>
+  </section>
+  <section class="laci" id="l-file" hidden>
+    <h2>Impor</h2>
+    <input id="berkas" type="file" accept=".stl,.obj,.3mf,.glb,.step,.stp" hidden>
+    <button id="ambil" class="baris">Pilih file atau seret ke sini</button>
+    <p>STL, OBJ, 3MF, GLB, STEP</p>
+    <h2>Ekspor</h2>
+    <div class="pilihan" id="ekspor"><button>STL</button><button>3MF</button><button>STEP</button></div>
+    <p id="syarat"></p>
+    <p id="tersimpan" role="status"></p>
+    <button id="finder" class="baris" hidden>Tampilkan di Finder</button>
+  </section>
+  <div id="galat" role="alert" hidden><span></span><button aria-label="Tutup galat">×</button></div>
+  <div id="menu" hidden>
+    <b></b>
+    <div><button id="m-ubah">Ubah</button><button id="m-edit">Edit</button><button id="m-sendiri">Sendirikan</button><button id="m-sembunyi">Sembunyikan</button></div>
+    <form id="angka"></form>
+  </div>
+
+  <form id="minta" hidden>
+    <label for="teks-ubah">Apa yang diubah?</label>
+    <p id="kena"></p>
+    <textarea id="teks-ubah" rows="2" maxlength="2000" placeholder="Contoh: tipiskan 1 mm dan bulatkan ujungnya"></textarea>
+    <div><button type="button" id="batal">Batal</button><button class="utama">Kirim ke AI</button></div>
+  </form>
+
+  <div id="kabar" role="status" hidden></div>
+  <div id="kursor" aria-hidden="true"><svg width="20" height="24" viewBox="0 0 20 24"><path d="M2 2v17l4.6-4.2 3 7 3.2-1.4-3-6.8H16z"/></svg><span></span></div>
+
+  <div id="kubus" aria-label="Arah pandang"><div>
+    <button data-a="0,0,1">Depan</button><button data-a="0,0,-1">Belakang</button><button data-a="1,0,0">Kanan</button>
+    <button data-a="-1,0,0">Kiri</button><button data-a="0,1,0">Atas</button><button data-a="0,-1,0">Bawah</button>
+  </div></div>
+
+  <div id="mode" role="radiogroup" aria-label="Alat">
+    <button role="radio" data-n="pilih" aria-checked="true"><svg viewBox="0 0 20 20"><path d="M5 3v12l3.4-3 2.2 5 2-.9-2.2-4.9H15z"/></svg>Pilih</button>
+    <button role="radio" data-n="ukur" aria-checked="false"><svg viewBox="0 0 20 20"><path d="M2 7h16v6H2zM5 7v3M8 7v2M11 7v3M14 7v2"/></svg>Ukur</button>
+    <button role="radio" data-n="edit" aria-checked="false" title="Edit manual"><svg viewBox="0 0 20 20"><path d="M3 3h4v4H3zM13 3h4v4h-4zM3 13h4v4H3zM13 13h4v4h-4zM7 5h6M5 7v6m10-6v6M7 15h6"/></svg>Edit</button>
+    <button role="radio" data-n="ubah" aria-checked="false"><svg viewBox="0 0 20 20"><path d="M9 15H3l1-3A7 7 0 1 1 16 8M17 13a4 4 0 1 0-2 4l3 2"/></svg>Ubah</button>
+  </div>
+</main>
+
+<dialog id="studio" aria-labelledby="nama-studio">
+  <header><h1 id="nama-studio"></h1><button id="keluar" aria-label="Tutup">×</button></header>
+  <div id="layar-studio"><output id="petunjuk"></output></div>
+  <form id="kontrol">
+    <div id="impor" hidden>
+      <label>Satuan <select id="unit"><option value="1">mm</option><option value="10">cm</option><option value="25.4">inci</option><option value="1000">m</option></select></label>
+      <output id="dimensi"></output>
+    </div>
+    <div id="manual" hidden>
+      <select id="sasaran" aria-label="Part yang diedit"></select>
+      <div id="operasi" class="pilihan"><button type="button">Geser</button><button type="button">Putar</button><button type="button">Bentuk</button></div>
+      <div id="pola" hidden><select id="sketsa" aria-label="Bentuk"><option>Lingkaran</option><option>Kotak</option></select><small>+ tambah · − potong</small></div>
+      <div id="parameter"></div>
+      <div class="aksi"><button type="button" id="mundur">Urungkan</button><button type="submit" id="terapkan">Terapkan</button></div>
+    </div>
+    <p id="pesan-studio" role="status"></p>
+    <button type="button" id="jadikan" class="utama">Jadikan versi baru</button>
+  </form>
+</dialog>
+<footer>
+  <div id="progres" aria-hidden="true"><i></i></div>
+  <dl>
+    <div class="lebar"><dt id="lt">Tahap</dt><dd id="teks" role="status"></dd></div>
+    <div><dt>mm</dt><dd id="ukuran">–</dd></div>
+    <div><dt>part</dt><dd id="jumlah">–</dd></div>
+  </dl>
+</footer>
+<script type="module" src="panel.js"></script>
+</body>
+</html>

@@ -1,0 +1,78 @@
+#ruang-mode, #tab-rakit, #ruang-mode button, #tab-rakit button, #nomor-bed {
+  display:flex; gap:4px; align-items:center;
+}
+#ruang-mode { flex:none; overflow:auto; max-width:62vw; scrollbar-width:none }
+#ruang-mode button, #tab-rakit button { padding:6px 8px; flex:none; font-size:13px; gap:6px }
+#ruang-mode [aria-pressed=true], #tab-rakit [aria-pressed=true] { background:var(--hover); font-weight:550 }
+#ruang-mode button[aria-pressed=false]:hover { background:var(--bg) }
+#ruang-mode + h1 { padding-left:12px; border-left:1px solid var(--line); color:var(--muted); font-size:13px; font-weight:450 }
+body.di-luar-editor>header>button, body.di-luar-editor>footer { display:none!important }
+body.di-luar-editor #v { visibility:hidden; position:absolute; inset:43px 0 0; pointer-events:none }
+#rakit { position:relative; flex:1; min-height:0; display:grid; grid-template-columns:minmax(0,1fr) clamp(264px,35vw,330px); grid-template-rows:auto minmax(0,1fr); padding:11px; gap:9px }
+#panggung { grid-row:1/3; min-height:0; position:relative; overflow:hidden }
+#tab-rakit, #laci-rakit, #nomor-bed { background:var(--panel); border:1px solid var(--line); border-radius:13px; box-shadow:0 1px 4px #0001 }
+#tab-rakit { justify-self:end; padding:4px }
+#laci-rakit { display:flex; flex-direction:column; min-height:0; align-self:start; max-height:100%; overflow:hidden; box-shadow:var(--shadow) }
+#isi-rakit { overflow:auto; overscroll-behavior:contain; scrollbar-width:thin; padding:0 11px 9px; overflow-wrap:anywhere }
+#rakit h2 { padding:13px 13px 10px; margin:0 -11px 7px; border-bottom:1px solid var(--line); font-weight:550; font-size:14px }
+#rakit h3 { font-weight:550; font-size:13px; margin:13px 3px 5px }
+#rakit p, #rakit small { color:var(--muted); line-height:1.42; font-size:12px; display:block; margin:4px 0 }
+#rakit p { padding:2px 3px }
+#rakit .info { margin:8px 0; border-radius:9px; background:var(--hover); padding:8px; font-size:12px; overflow-wrap:anywhere }
+#rakit .info button { display:block; color:var(--blue); padding:4px 0 0 }
+#rakit .awas { color:#924413 }
+#rakit .langkah { display:grid; grid-template-columns:24px 1fr; text-align:left; gap:8px; align-items:start; padding:10px 7px; width:100%; border-radius:10px }
+#rakit .langkah[aria-current=step] { background:var(--hover) }
+.langkah span:first-child { text-align:center; background:var(--bg); border:1px solid var(--line); border-radius:50%; line-height:22px; font-size:12px }
+.langkah[aria-current=step] span:first-child { color:var(--panel); background:var(--text) }
+.langkah[aria-current=step] span:last-child { font-weight:550 }
+.langkah small { font-weight:400 }
+#aksi-rakit { display:flex; gap:5px; padding:9px 10px; align-items:center; border-top:1px solid var(--line) }
+#aksi-rakit:empty { display:none }
+#aksi-rakit button { flex:1; white-space:nowrap; min-height:33px }
+#aksi-rakit .utama { padding:7px 8px }
+#aksi-rakit button:first-child:not(:only-child), #aksi-rakit button:last-child:not(:only-child) { flex:0 0 43px }
+#nomor-bed { position:absolute; bottom:6px; left:50%; transform:translateX(-50%); white-space:nowrap; font-size:12px; padding:3px; gap:9px }
+#rakit .baris-part { display:flex; gap:9px; align-items:start; padding:9px 4px; border-bottom:1px solid var(--line); line-height:1.45 }
+#rakit .baris-part label { flex:1; cursor:pointer; min-width:0 }
+.baris-part input { margin-top:3px }
+#rakit .baris-part button { background:var(--hover); font-size:12px; padding:6px 8px }
+#rakit .baris-part:last-child { border-bottom:0 }
+#rakit .baris-part small { margin:2px 0 }
+#rakit .pilih-printer { display:flex; align-items:center; gap:8px; justify-content:space-between; padding:9px 2px }
+#rakit select { max-width:75%; background:var(--hover) }
+#rakit .dim { display:flex; gap:5px; color:var(--muted); font-size:11px; margin:6px 0 10px }
+.dim label { min-width:0; flex:1 }
+#rakit .dim input { margin-top:3px }
+#rakit .balik { margin:7px 0 0; padding-left:3px; color:var(--muted) }
+#rakit .lebar-penuh { width:100%; margin-top:5px }
+#rakit details { color:var(--muted); font-size:12px; padding-block:6px }
+#rakit summary { cursor:pointer }
+#pesan-rakit { background:var(--tint); color:var(--blue); padding:9px 12px; font-size:12px; overflow-wrap:anywhere; max-height:105px; overflow:auto }
+#pesan-rakit button { padding:3px 7px; text-decoration:underline }
+@media(max-width:579px) {
+  body>header { padding-inline:7px }
+  #ruang-mode + h1 { display:none }
+  #ruang-mode { margin-right:auto; max-width:calc(100% - 113px) }
+  body.di-luar-editor #ruang-mode { max-width:100% }
+  body.di-luar-editor #ruang-mode + h1 { display:block }
+  #ruang-mode button { gap:4px; padding-inline:6px; font-size:12px }
+  #ruang-mode svg { width:15px }
+  #rakit { grid-template-columns:1fr; grid-template-rows: minmax(0,1fr) auto; padding:8px; gap:5px }
+  #tab-rakit { position:absolute; top:8px; right:8px }
+  #panggung { grid-row:1; margin-top:41px }
+  #laci-rakit { grid-row:2; max-height:min(49dvh,440px) }
+  #aksi-rakit { padding:7px }
+  #rakit h2 { padding-block:10px }
+}
+@media(max-width:320px){ #ruang-mode button { padding-inline:5px } #ruang-mode { gap:0 } }
+
+#wadah-mode { flex:1; min-height:0; position:relative }
+@media(max-width:420px) {
+  #ruang-mode svg { display:none }
+  #ruang-mode button { padding-inline:6px; min-height:30px }
+  #ruang-mode { gap:1px; max-width:none }
+  body:not(.di-luar-editor)>header:has(#ruang-mode button:nth-child(4)) { flex-wrap:wrap }
+  body:not(.di-luar-editor)>header:has(#ruang-mode button:nth-child(4)) #ruang-mode { width:100% }
+  body:not(.di-luar-editor)>header:has(#ruang-mode button:nth-child(4)) #judul { display:block }
+}

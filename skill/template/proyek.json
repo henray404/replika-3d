@@ -1,0 +1,14 @@
+{
+ "judul": "",
+ "mode": "hemat",
+ "model": "model.glb",
+ "ukuran": [
+  {"nama": "lebar", "sumbu": "X", "resmi": null, "tanpa": []},
+  {"nama": "panjang", "sumbu": "Y", "resmi": null, "tanpa": []},
+  {"nama": "tinggi", "sumbu": "Z", "resmi": null, "tanpa": []}
+ ],
+ "batas": {"ukuran_persen": 0.5, "p95_persen": 1.5},
+ "sumber": {},
+ "titik3d": {},
+ "foto": {}
+}

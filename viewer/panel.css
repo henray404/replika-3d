@@ -1,0 +1,178 @@
+:root {
+  color-scheme: light;
+  --bg: #f6f6f6;
+  --panel: #fdfdfd;
+  --text: #202020;
+  --muted: #616164;
+  --line: #0002;
+  --hover: #ededee;
+  --blue: #194f9f;
+  --tint: #e3edfc;
+  --shadow: 0 1px 3px #0001, 0 5px 16px #0002;
+}
+* { box-sizing:border-box; margin:0 }
+[hidden] { display:none!important }
+body { height:100dvh; display:flex; flex-direction:column; overflow:hidden; background:var(--bg); color:var(--text); font:13px/1.4 system-ui,sans-serif }
+button, select, textarea { font:inherit; color:inherit; border:none; border-radius:8px; background:transparent }
+button, select { cursor:pointer; padding:7px 10px }
+button:hover, select:hover, .baris:hover, #daftar div:hover { background:var(--hover) }
+button[aria-checked=true], button[aria-expanded=true] { color:var(--blue); background:var(--tint) }
+:focus-visible { outline:2px solid var(--blue); outline-offset:1px }
+header, nav, #mode, #menu div, .pilihan, .baris, #daftar div, #simpanan div { display:flex; align-items:center; gap:3px }
+header { padding:5px 10px 5px 14px; border-bottom:1px solid var(--line); background:var(--panel) }
+h1 { font:550 14px system-ui; margin-left:5px; min-width:0; flex:1 }
+h1, dd, #kursor span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+header svg, button svg { width:17px; height:17px; display:block; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linejoin:round; stroke-linecap:round }
+select { padding:6px; max-width:28vw; font-size:12px }
+main { flex:1; min-height:0; position:relative; overflow:hidden; background:var(--bg) }
+canvas, #coret { position:absolute; inset:0; display:block; touch-action:none }
+#coret { width:100%; height:100%; pointer-events:none; fill:none; stroke-linejoin:round; stroke-linecap:round }
+main[data-mode=ukur] canvas, main[data-mode=ubah] canvas { cursor:crosshair }
+#garis { stroke:#ef602b; stroke-width:2.5 }
+#coret use { stroke:white; stroke-width:5 }
+#gukur { display:none }
+#gukur line { stroke:white; stroke-width:5 }
+#gukur line + line { stroke:#2868c8; stroke-width:2.5 }
+#gukur circle { fill:#2868c8; stroke:white; stroke-width:1.5 }
+#jarak, #menu, #minta, #kursor { position:absolute; left:0; top:0 }
+#jarak { background:#2058ac; color:white; border-radius:8px; padding:4px 9px; font-variant-numeric:tabular-nums; pointer-events:none; white-space:nowrap }
+nav, #mode, .laci, #menu div, #minta, #kabar, #mulai {
+  position:absolute; border:1px solid var(--line); border-radius:13px;
+  background:var(--panel); box-shadow:0 1px 3px #0001; padding:4px;
+}
+nav { top:10px; right:10px; z-index:4 }
+nav button { padding:7px 8px }
+nav button:last-child { margin-left:4px; box-shadow:-5px 0 0 -4px var(--line) }
+#mode { bottom:7px; left:50%; transform:translateX(-50%); z-index:2 }
+#mode button { display:flex; gap:6px; align-items:center; white-space:nowrap }
+#mode [data-n=pilih] svg { fill:currentColor }
+#mode [data-n=ukur] svg { transform:rotate(-45deg) }
+.laci { z-index:5; top:59px; right:10px; width:min(262px,100% - 20px); max-height:calc(100% - 120px); overflow:auto; padding:7px; box-shadow:var(--shadow) }
+h2 { font-size:13px; font-weight:600; padding:4px 9px }
+.baris, #daftar div, #simpanan div { gap:8px; width:100%; text-align:left; border-radius:8px }
+.baris { padding:8px 9px }
+#daftar div { padding-left:9px }
+#daftar button, #simpanan button:first-child { text-align:left; flex:1; overflow-wrap:anywhere }
+#simpanan:not(:empty) { border-block:1px solid var(--line); padding-block:5px }
+kbd, .laci output { background:var(--hover); border-radius:5px; padding:1px 6px; color:var(--muted); font:12px system-ui; margin-left:auto; font-variant-numeric:tabular-nums }
+.laci output { float:right }
+.laci > label:not(.baris) { display:block; padding:7px 9px; color:var(--muted) }
+input { accent-color:var(--blue); cursor:pointer }
+input[type=range] { width:100%; margin-top:10px }
+input[type=checkbox] { width:15px; height:15px; flex:none }
+.pilihan button { flex:1; padding:7px 5px }
+#menu { max-width:calc(100% - 20px); z-index:2 }
+#menu b, #kena { display:block; width:fit-content; max-width:100%; font-size:12px; font-weight:500; color:var(--blue); background:var(--tint); padding:5px 10px; border-radius:9px; overflow-wrap:anywhere; margin-bottom:4px }
+#menu div { position:static; box-shadow:var(--shadow) }
+#menu button { padding:6px 8px }
+#minta { width:min(300px,100% - 20px); padding:12px; box-shadow:var(--shadow); z-index:3; max-height:calc(100% - 118px); overflow:auto }
+#minta label { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+textarea { display:block; padding:7px 4px; width:100%; resize:vertical; min-height:56px; font-size:14px }
+textarea:focus { outline:none }
+#minta:focus-within { border-color:#adbed9 }
+#minta div { display:flex; justify-content:flex-end; gap:10px; margin-top:9px }
+.utama, #kabar button { background:var(--text); color:var(--panel); padding:8px 14px }
+.utama:hover, #kabar button:hover { background:var(--text); opacity:.85 }
+.utama:disabled { opacity:.55; cursor:wait }
+main:has(#minta:not([hidden])) #penghubung { stroke:var(--blue); stroke-width:1.3 }
+#kabar, #mulai { top:63px; left:50%; transform:translateX(-50%); width:max-content; max-width:min(336px,100% - 24px); padding:9px 13px; box-shadow:var(--shadow); z-index:4 }
+#kabar button { display:block; margin-top:8px }
+#mulai { color:var(--muted); pointer-events:none; z-index:1 }
+#mulai:before { content:'•••'; color:#dd7453; letter-spacing:2px; margin-right:7px }
+#kursor { opacity:0; transition:opacity .3s; pointer-events:none }
+#kursor path { fill:#d65b36; stroke:white; stroke-width:1.5 }
+#kursor span { position:absolute; top:22px; left:12px; border-radius:8px; padding:4px 8px; background:var(--panel); box-shadow:var(--shadow); max-width:min(230px,44vw); font-size:12px }
+#kursor.kiri span { left:auto; right:100% }
+#kubus { position:absolute; right:23px; bottom:67px; width:54px; height:54px; perspective:420px; transform:scale(.8) }
+#kubus button { position:absolute; inset:0; padding:0; border-radius:2px; border:1px solid #aaa; background:#f1f1f1; color:#444; font-size:11px; backface-visibility:hidden }
+#kubus button:hover { background:#d5e6ff }
+#kubus > div { width: 100%; height: 100%; transform-style: preserve-3d }
+#kubus button:nth-child(1) { transform: translateZ(27px) }
+#kubus button:nth-child(2) { transform: rotateY(180deg) translateZ(27px) }
+#kubus button:nth-child(3) { transform: rotateY(90deg) translateZ(27px) }
+#kubus button:nth-child(4) { transform: rotateY(-90deg) translateZ(27px) }
+#kubus button:nth-child(5) { transform: rotateX(90deg) translateZ(27px) }
+#kubus button:nth-child(6) { transform: rotateX(-90deg) translateZ(27px) }
+footer { position:relative; font-size:12px; color:var(--muted); padding:4px 9px 10px }
+dl, dl div { display:flex; align-items:center; justify-content:center; gap:5px }
+dl { gap:13px; flex-wrap:wrap; row-gap:2px; font-variant-numeric:tabular-nums }
+dl div { white-space:nowrap }
+.lebar { min-width:0; max-width:100% }
+.lebar dt:after { content:' ·' }
+.selesai #lt, .selesai #progres { display:none }
+dl div:not(.lebar) { flex-direction:row-reverse }
+#progres { background:var(--hover); margin:2px auto 6px; width:min(290px,100%); border-radius:3px; overflow:hidden }
+#progres i { display:block; height:3px; background:#de744f; transition:width .4s }
+@media(max-width:470px) {
+  nav { left:10px; justify-content:space-between; gap:0 }
+  nav button { padding:8px }
+  #mode button { padding:7px 10px }
+  #menu button { padding:7px 5px; font-size:12px }
+  #kubus { transform:scale(.72); right:11px; bottom:57px }
+  footer { font-size:11px }
+  body:not(.selesai) .lebar { width:100% }
+}
+@media(prefers-reduced-motion:reduce) { * { transition:none!important; animation:none!important } }
+main:not([data-mode=ubah]) #coret :is(use,#garis) { display:none }
+@media (min-width:900px) {
+  #minta { padding:9px 12px }
+  #minta div { margin-top:4px }
+  #kena { margin-bottom:0 }
+}
+
+/* Panel versi, file, dan ukuran part */
+button:disabled { opacity:.48; cursor:default }
+header > button { flex:none; padding-inline:7px }
+header > button[aria-expanded=true] { background:var(--tint); color:var(--blue) }
+#l-versi, #l-file { top:59px; max-height:calc(100% - 120px) }
+.laci p, #angka p, #pesan-studio { padding:6px 9px; font-size:12px; color:var(--muted); overflow-wrap:anywhere }
+.laci p:empty,#pesan-studio:empty,#angka:empty { display:none }
+#versi, #sasaran { display:block; width:100%; max-width:none; background:var(--hover); border:1px solid var(--line); font-size:13px }
+#l-file h2:not(:first-child) { margin-top:5px; border-top:1px solid var(--line); padding-top:10px }
+#ambil { border:1px dashed var(--line); justify-content:center; color:var(--blue) }
+#ekspor button,#terapkan,#kabar .aksi-ai { background:var(--tint); color:var(--blue) }
+#beda { max-height:29vh; overflow:auto; border-block:1px solid var(--line) }
+#beda p:before { content:""; display:inline-block; width:9px; height:9px; margin-right:6px; border-radius:50%; background:var(--warna) }
+#galat { position:absolute; top:60px; left:10px; right:10px; margin:auto; width:fit-content; max-width:min(460px,100% - 20px); display:flex; align-items:flex-start; gap:6px; padding:6px 8px 6px 12px; background:#fff0eb; color:#8f3215; border-radius:12px; z-index:4; box-shadow:var(--shadow) }
+#galat span { padding:5px 0; max-height:18vh; overflow:auto; overflow-wrap:anywhere }
+#galat button,#keluar { font-size:19px; padding:0 7px }
+#menu { width:min(319px,100% - 20px) }
+#menu div { justify-content:space-between }
+#menu button { font-size:12px; padding:6px }
+#angka { background:var(--panel); box-shadow:var(--shadow); margin-top:4px; padding:6px; border:1px solid var(--line); border-radius:12px; max-height:min(216px,29vh); overflow:auto }
+#angka label { display:grid; grid-template-columns:minmax(0,1fr) 74px 30px; align-items:center; gap:5px; padding:3px; font-size:12px; overflow-wrap:anywhere }
+input[type=number] { min-width:0; width:100%; background:var(--bg); border:1px solid var(--line); border-radius:7px; padding:6px 5px; font:13px system-ui; color:var(--text) }
+#angka button { display:block; margin:4px 0 0 auto }
+#kabar { overflow-wrap:anywhere; max-height:40vh; overflow:auto }
+#kabar .tutup { float:right; margin:0 0 0 7px; padding:0 4px; background:transparent; color:inherit }
+body.seret:after { content:"Lepas file untuk melihat pratinjau"; position:fixed; inset:10px; display:grid; place-items:center; background:var(--tint); color:var(--blue); border:2px dashed; border-radius:16px; pointer-events:none; z-index:10 }
+@media(max-width:360px) {
+ #mode { width:calc(100% - 16px); justify-content:space-between; gap:0 }
+ #mode button { padding:8px 5px; gap:3px; font-size:12px }
+ #mode svg { width:15px }
+ #menu button { font-size:11.5px; padding:6px 3px }
+ #menu div { gap:0 }
+ header { padding-inline:8px }
+}
+/* Pratinjau dan edit memakai panggung sendiri, tanpa menimpa model aktif. */
+#studio { inset:0; width:100%; height:100%; max-width:none; max-height:none; border:0; background:var(--bg); color:var(--text); padding:0 }
+#studio[open] { display:flex; flex-direction:column }
+#studio header { min-height:43px }
+#layar-studio { position:relative; min-height:120px; flex:1; overflow:hidden }
+#petunjuk { position:absolute; pointer-events:none; left:10px; bottom:7px; right:10px; text-align:center; padding:4px; background:color-mix(in srgb,var(--bg) 87%,transparent); color:var(--muted); font-size:12px; border-radius:8px }
+#kontrol { width:min(430px,100% - 16px); margin:6px auto 10px; overflow:auto; max-height:55%; padding:12px; background:var(--panel); border:1px solid var(--line); border-radius:15px; box-shadow:var(--shadow) }
+#operasi { margin:7px 0 }
+#operasi button[aria-pressed=true] { background:var(--tint); color:var(--blue) }
+#parameter, #pola,.aksi,#impor { display:flex; align-items:center; justify-content:space-between; gap:6px; margin-block:6px }
+#parameter label { flex:1; min-width:0; font-size:11px; color:var(--muted) }
+#parameter input { margin-top:4px }
+#pola select,#unit { background:var(--hover); max-width:100% }
+#impor { flex-wrap:wrap; gap:10px; margin-bottom:12px }
+#dimensi { font-variant-numeric:tabular-nums }
+#jadikan { width:100%; margin-top:5px }
+#pesan-studio { padding:6px 1px; max-height:65px; overflow:auto }
+@media(min-width:820px) {
+ #studio[open] { display:grid; grid-template-columns:1fr 290px; grid-template-rows:44px 1fr }
+ #studio header { grid-column:1/-1 }
+ #kontrol { align-self:center; max-height:90% }
+}

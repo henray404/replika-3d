@@ -1,0 +1,40 @@
+{
+ "skenario": [
+  {
+   "nama": "HP bersandar", "part": "^sandaran$", "bahan": "PLA", "lapisan": "rebah", "isian": 100, "beratSendiri": true,
+   "batasLendutan": 1, "faktorAman": 3,
+   "catatan": "HP 230 g bersandar 20° dari tegak. Bagian beratnya yang menekan sandaran: 0,23 × 9,81 × sin 20° = 0,77 N.",
+   "tumpuan": [
+    {"nama": "Baut kiri", "jenis": "jepit", "titik": [-22, 5.8, 24], "lebar": 9.6},
+    {"nama": "Baut kanan", "jenis": "jepit", "titik": [22, 5.8, 24], "lebar": 9.6},
+    {"nama": "Blok belakang", "jenis": "tumpu", "titik": [0, 13, 26.2], "kotak": [[-37.5, 0, 8], [37.5, 40, 34.1]]}
+   ],
+   "gaya": [{"nama": "HP", "titik": [0, 27.4, 83.2], "arah": "tekan", "N": 0.77, "lebar": 60}]
+  },
+  {
+   "nama": "Ditekan jempol", "part": "^sandaran$", "bahan": "PLA", "lapisan": "rebah", "isian": 100, "beratSendiri": true,
+   "batasLendutan": 5, "faktorAman": 2,
+   "catatan": "20 N kira-kira 2 kg, tekanan jempol yang mantap di ujung layar. Angka ini anggapan, bukan standar.",
+   "tumpuan": [
+    {"nama": "Baut kiri", "jenis": "jepit", "titik": [-22, 5.8, 24], "lebar": 9.6},
+    {"nama": "Baut kanan", "jenis": "jepit", "titik": [22, 5.8, 24], "lebar": 9.6},
+    {"nama": "Blok belakang", "jenis": "tumpu", "titik": [0, 13, 26.2], "kotak": [[-37.5, 0, 8], [37.5, 40, 34.1]]}
+   ],
+   "gaya": [{"nama": "Jempol", "titik": [0, 34.9, 104], "arah": "tekan", "N": 20, "lebar": 15}]
+  },
+  {
+   "nama": "Bibir didorong", "part": "^alas$", "bahan": "PLA", "lapisan": "z", "isian": 100,
+   "batasLendutan": 1, "faktorAman": 2,
+   "catatan": "HP ditarik ke depan dan menekan bibir dari dalam. 30 N anggapan untuk tarikan tangan yang cukup kuat.",
+   "tumpuan": [{"nama": "Menempel meja", "jenis": "jepit", "titik": [20, 30, 0], "muka": true}],
+   "gaya": [{"nama": "Dorongan HP", "titik": [25, -13, 17], "arah": "tekan", "N": 30, "lebar": 12}]
+  },
+  {
+   "nama": "Guling dengan HP", "jenis": "guling", "isian": 100, "sudutMinimal": 10, "dorongMinimal": 1,
+   "catatan": "HP 230 g, tinggi 160 mm dan tebal 9 mm, berdiri di celah dan bersandar.",
+   "part": [{"pola": "^(baut|mur)_", "bahan": "baja"}, {"pola": "^karet$", "bahan": "karet"}],
+   "benda": [{"nama": "HP", "gram": 230, "pusat": [0, 23.1, 84.7]}],
+   "tinggiDorong": 111
+  }
+ ]
+}

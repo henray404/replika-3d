@@ -1,0 +1,17 @@
+{
+ "judul": "Dudukan HP",
+ "langkah": [],
+ "versi": [
+  "v1"
+ ],
+ "info": {
+  "v1": {
+   "teks": "Dudukan HP siap dicetak",
+   "asal": "ai",
+   "sumber": true,
+   "step": true
+  }
+ },
+ "persen": 100,
+ "teks": "Dudukan HP siap dicetak"
+}

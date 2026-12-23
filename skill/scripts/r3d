@@ -1,0 +1,5 @@
+#!/bin/sh
+# Satu pintu semua alat replika. Jalankan dari folder proyek: r3d <perintah>. Daftar perintah: r3d
+D=$(dirname "$(realpath "$0")")
+export PYTHONUTF8=1
+exec uv run -q --no-project --with numpy --with scipy --with trimesh --with pillow --with opencv-python-headless python "$D/proyek.py" "$@"

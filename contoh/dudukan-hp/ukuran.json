@@ -1,0 +1,6 @@
+{"ukuran": [
+  {"nama": "SUDUT", "label": "Kemiringan sandaran", "nilai": 20, "min": 10, "maks": 30, "satuan": "°", "part": ["^sandaran", "^alas"]},
+  {"nama": "TINGGI", "label": "Panjang sandaran", "nilai": 110, "min": 70, "maks": 160, "satuan": "mm", "part": ["^sandaran"]},
+  {"nama": "CELAH", "label": "Celah tempat HP", "nilai": 13, "min": 9, "maks": 18, "satuan": "mm", "part": ["^alas"]},
+  {"nama": "LEBAR", "label": "Lebar", "nilai": 75, "min": 65, "maks": 110, "satuan": "mm", "part": ["^sandaran", "^alas", "^karet"]}
+]}

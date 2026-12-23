@@ -1,0 +1,3 @@
+# Skrip sh rusak kalau git di Windows mengubah akhir barisnya
+* text=auto eol=lf
+*.cmd eol=crlf

@@ -1,0 +1,6 @@
+__pycache__/
+.manual/
+.DS_Store
+.env
+.kunci
+.penerima

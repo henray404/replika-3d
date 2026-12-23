@@ -1,0 +1,13 @@
+{
+ "gabung":[{"id":"dudukan","part":["alas","sandaran","karet","baut_kiri","baut_kanan","mur_kiri","mur_kanan"],"grid":106,"mu":0.72}],
+ "bahan":{"alas":{"rho":1240,"isi":0.42},"sandaran":{"rho":1240,"isi":0.42},"karet":{"rho":1100,"isi":1},"baut_kiri":{"rho":7850,"isi":1},"baut_kanan":{"rho":7850,"isi":1},"mur_kiri":{"rho":7850,"isi":1},"mur_kanan":{"rho":7850,"isi":1}},
+ "benda":[{"id":"HP","jenis":"hp","ukuran":[78,160,9],"gram":230,"pos":[0,21.5,89],"sudut":-20,"mu":0.4}],
+ "aksi":[
+  {"nama":"Taruh HP","jenis":"taruh","id":"HP","pos":[0,21.5,89],"lulus":{"celah":"dudukan","titik":[0,0,-80],"min":[-25,-11,7],"max":[25,-2,14],"tegak":35}},
+  {"nama":"Senggol HP","jenis":"dorong","id":"HP","N":1.8,"arah":[1,0,0],"titik":[0,0,55],"detik":0.09,"lulus":{"celah":"dudukan","titik":[0,0,-80],"min":[-25,-11,7],"max":[25,-2,14],"tegak":35}},
+  {"nama":"Tarik kabel","jenis":"dorong","id":"HP","N":2,"arah":[0,-1,0],"titik":[0,0,-80],"detik":0.25,"lulus":{"tegak":35,"geser":5}},
+  {"nama":"Dorong meja","jenis":"dorong","id":"meja","N":55,"arah":[0,1,0],"detik":0.1,"lulus":{"id":"dudukan","geser":5,"tegak":30}},
+  {"nama":"Kemiringan","jenis":"miring","id":"meja","derajat":0,"lulus":{"id":"dudukan","geser":5,"tegak":30}}
+ ],
+ "slider":[{"nama":"Berat HP","benda":"HP","nilai":"gram","min":120,"max":350,"langkah":5},{"nama":"Kemiringan","aksi":4,"nilai":"derajat","min":0,"max":35}]
+}
