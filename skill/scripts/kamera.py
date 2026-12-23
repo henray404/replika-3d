@@ -50,8 +50,9 @@ def pasang(f, P, g, fokus=None):
     return best[1], best[2]
 
 
-def kalibrasi(foto, titik3d, ukuran):
-    """foto: {nama: {arah, titik, peran, wh}} -> (titik 3D, kamera, meleset px per titik, nama titik yang bisa dipercaya)."""
+def kalibrasi(foto, titik3d, ukuran, goyah=None):
+    """foto: {nama: {arah, titik, peran, wh}} -> (titik 3D, kamera, meleset px per titik, nama titik yang bisa dipercaya).
+    goyah, kalau diberi dict, diisi perubahan jarak kamera acuan (pecahan) untuk galat titik 1 px."""
     S = {n: f for n, f in foto.items() if len(f["titik"]) >= 4}; acu = [n for n in S if S[n].get("peran") != "ujian"]
     pasti = {k for k, v in titik3d.items() if None not in v}  # boleh hanya terlihat di foto ujian
     N = sorted({k.rstrip("-") for n in S for k in S[n]["titik"] if n in acu or k.rstrip("-") in pasti}); I = {k: i for i, k in enumerate(N)}
@@ -89,6 +90,8 @@ def kalibrasi(foto, titik3d, ukuran):
         x = least_squares(sisa, x, jac=jac, loss=ls, f_scale=fs, x_scale=sk, max_nfev=300).x
     C, P = urai(x); jumlah = np.bincount(pi, minlength=len(N)); percaya = {N[i] for i in range(len(N)) if jumlah[i] >= 2 or not bebas[i].any()}
     H = dict(zip(acu, C))
+    if goyah is not None:
+        j = jac(x) * sk; v = np.sqrt(np.diag(np.linalg.pinv(j.T @ j, hermitian=True))) * sk * besar; goyah.update({n: float(v[kol[k, 6]] / abs(C[k, 6])) for k, n in enumerate(acu)})
     for n in S:
         if n in H: continue
         f = F[n]; o = [k.rstrip("-") in percaya for k in f["K"]]; f.update(K=[k for k, y in zip(f["K"], o) if y], i=f["i"][o], cermin=f["cermin"][o], uv=f["uv"][o])
@@ -104,13 +107,14 @@ def beda_pandang(a, b):
     return float(np.degrees(np.arccos(np.clip(a[2] @ b[2], -1, 1))))
 
 
-def periksa(f, c, Q, z, L):
+def periksa(f, c, Q, z, L, goyah=0.):
     """(kesalahan, peringatan) untuk satu kamera; median piksel yang kecil tidak menjamin kameranya benar."""
     salah, awas = [], []; lebar = np.exp(c[0]) / max(f["wh"]); s = np.linalg.svd(Q - Q.mean(0), compute_uv=False); b = beda_pandang(R.from_rotvec(c[1:4]).as_matrix(), putaran(f["arah"]))
     if b > 60: salah.append(f"kamera terbalik: arah pandang beda {b:.0f} derajat dari \"arah\". Periksa tanda \"-\" dan kiri/kanan titiknya, atau \"arah\"-nya")
     if lebar < .35: salah.append(f"fokus {np.exp(c[0]):.0f} px hanya {lebar:.2f} x lebar foto, tidak wajar (HP biasa 0,7 ke atas)")
     if z > 40 * L: awas.append(f"jarak {z/1000:.1f} m = {z/L:.0f} x ukuran benda. Hanya wajar untuk render produk; kalau ini foto biasa, kameranya salah")
     if s[2] < .02 * s[0] and not f.get("fokus"): awas.append("titiknya hampir sebidang, jadi fokus dan jarak bisa salah walau median kecil. Tambah titik di ketinggian lain, atau pakai \"fokus\" bersama foto dari kamera yang sama")
+    if goyah > .2: awas.append(f"jarak {z/1000:.1f} m tidak terkunci: titik yang bergeser 1 px mengubahnya {min(goyah, 9.99):.0%}, jadi angkanya bisa salah jauh walau median kecil. Biasanya titik bagian yang bergerak hanya terlihat di satu foto. Isi posisinya di titik3d, atau tambah titik di bagian yang diam")
     return salah, awas
 
 
@@ -122,11 +126,11 @@ def main(pr):
         foto[n] = dict(f, wh=[im.shape[1], im.shape[0]])
     ukuran = [u["resmi"] for u in pr["ukuran"] if u["resmi"]]
     if not ukuran: sys.exit('isi "resmi" di proyek.json dulu')
-    P, H, E, percaya = kalibrasi(foto, pr["titik3d"], ukuran); K = {}; T = {}; buruk = []; salah = []
+    P, H, E, percaya = kalibrasi(foto, pr["titik3d"], ukuran, goyah := {}); K = {}; T = {}; buruk = []; salah = []
     for n, c in H.items():
         z = float((R.from_rotvec(c[1:4]).apply(np.mean([P[k] for k in percaya], 0)) + c[4:7])[2]); mm = z / np.exp(c[0]); e = E[n]; top = sorted(e, key=e.get)[:-4:-1]; med = float(np.median(list(e.values()))); per = foto[n].get("peran", "acuan")
         print(f"{n:14s} {per:6s} median {med:5.2f} px = {med*mm:6.2f} mm, jarak {z/1000:6.2f} m, fokus {np.exp(c[0])/max(foto[n]["wh"]):5.2f} x lebar, terburuk: " + ", ".join(f"{k} {e[k]:.1f} px" for k in top)); buruk += [n] if med * mm > max(ukuran) * .01 else []
-        Q = np.array([P[k.rstrip("-")] * [-1 if k.endswith("-") else 1, 1, 1] for k in e]); x, y = periksa(foto[n], c, Q, z, max(ukuran)); salah += [n] if x else []
+        Q = np.array([P[k.rstrip("-")] * [-1 if k.endswith("-") else 1, 1, 1] for k in e]); x, y = periksa(foto[n], c, Q, z, max(ukuran), goyah.get(n, 0.)); salah += [n] if x else []
         for t in x + y: print(f"  {'SALAH' if t in x else 'PERINGATAN'} {n}: {t}")
         K[n] = dict(file=foto[n]["file"], peran=per, wh=foto[n]["wh"], kamera=c.tolist(), median_px=round(med, 2), median_mm=round(med * mm, 2))
         if foto[n].get("garis"): T[n] = dict(file=foto[n]["file"], garis=foto[n]["garis"], titik=[[*(np.round(P[k.rstrip('-')] * [-1 if k.endswith('-') else 1, 1, 1], 3).tolist()), *foto[n]["titik"][k]] for k in e if k.rstrip("-") in percaya], **{"kamera" if foto[n].get("fokus") else "awal": c.tolist()})
