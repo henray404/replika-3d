@@ -13,8 +13,8 @@ Batas Sculta 0.4.7 (npm):
 ## Organik: SDF
 Contoh skrip: `contoh/stick-ps4/` di folder skill ini (`bentuk.py`, `cocokkan.py`). Untuk dibaca; foto dan modelnya tidak ikut.
 - Parameter sedikit: posisi, lebar, dan tebal per bagian. Penampang berubah mulus di sepanjang bagian.
-- Jangan menebak angka satu per satu. Pakai `scripts/pas_foto.py` dan `least_squares` dari 2-4 titik awal secara paralel.
-  Kalau semua berakhir di jawaban yang sama, hasilnya stabil.
+- Jangan menebak angka satu per satu. Tulis `bentuk.py`, lalu `r3d pas` (format di `alat.md`).
+  Ulangi dari nilai awal lain kalau hasilnya meragukan; kalau jawabannya sama, hasilnya stabil.
 - Gagal: rantai bola atau kerucut disambung. Hasilnya barbel, dengan pinggang sempit dan ujung menggembung.
 
 ## Panel mengilap: kerangka kasar yang dicocokkan
@@ -41,6 +41,7 @@ Titik bebasnya terlalu banyak dibanding data foto, jadi galat jiplakan ikut terb
 | Stik: IoU 0,95 dipakai sebagai bukti mirip | Selisih 3-5 mm tidak kelihatan | p95 per bagian |
 | Stik: foto dan render dijejerkan dari sudut berbeda | Selisih disangka efek sudut | `r3d cek` memakai kamera foto |
 | Stik: pemisah latar otomatis di foto berbayang | Bayangan terbaca sebagai benda | Jiplak manual dengan `r3d kisi` |
+| Stik dan G14: jiplak dengan SAM 2.1 small dari titik ciri | Meleset 10 mm atau lebih di 7 dari 14 foto | `r3d jiplak` dari titik kasar |
 | BYD: foto penguji sama dengan foto acuan | Kemiripan di luar foto itu tidak terbukti | Foto berperan `ujian` |
 | BYD: unduhan macet | 2 menit terbuang | `r3d unduh` dengan URL cadangan |
 | BYD: 35 kali menulis file tambalan sementara | Waktu habis menulis kode pengubah kode | Edit skrip langsung, beberapa perbaikan sekaligus |

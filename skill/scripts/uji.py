@@ -1,4 +1,4 @@
-"""Cek semua alat dengan jawaban yang sudah diketahui, tanpa internet. Blender dipakai sekali untuk render kecil.
+"""Cek semua alat dengan jawaban yang sudah diketahui, tanpa internet. Blender dipakai untuk beberapa render kecil.
 uv run -q --no-project --with numpy --with scipy --with trimesh --with pillow --with opencv-python-headless python uji.py"""
 import json, re, tempfile
 from pathlib import Path
@@ -53,6 +53,14 @@ os.chdir(d); pj.baru("p", "uji"); os.chdir("p"); pj.WAKTU = Path("waktu.jsonl");
 assert not pj.unduh({"sumber": {"depan": [u + "macet", u + "ok"]}}) and Path("ref/depan.jpg").read_bytes() == gbr and time.time() - t < 4
 assert pj.unduh({"sumber": {"x": [u + "macet"]}})  # semua sumber gagal harus dilaporkan
 
+# mode dipilih saat membuat proyek, dan PNG transparan diratakan ke latar kontras dengan aslinya disimpan
+os.chdir(d); pj.baru("c", "uji", "cepat"); assert [json.loads(Path(x, "proyek.json").read_text())["mode"] for x in "pc"] == ["hemat", "cepat"]
+try: pj.baru("x", "uji", "kilat"); raise AssertionError("mode salah harus ditolak")
+except SystemExit: assert not Path("x").exists()
+os.chdir("p"); pj.WAKTU = Path("waktu.jsonl"); al = np.zeros((700, 900, 4), np.uint8); al[200:500, 200:700] = (30, 40, 50, 255); cv2.imwrite("ref/alfa.png", al); b0 = Path("ref/alfa.png").read_bytes(); pj.ratakan("ref/alfa.png")
+im = cv2.imread("ref/alfa.png", -1); assert im.shape == (700, 900, 3) and im[0, 0].min() > 200 and im[300, 300].tolist() == [30, 40, 50] and Path("ref/asli/alfa.png").read_bytes() == b0
+al[..., 3] = 255; cv2.imwrite("ref/penuh.png", al); b0 = Path("ref/penuh.png").read_bytes(); pj.ratakan("ref/penuh.png"); pj.ratakan("ref/alfa.png"); assert Path("ref/penuh.png").read_bytes() == b0 and not Path("ref/asli/penuh.png").exists()
+
 # sumbu dan satuan GLB, part yang dikecualikan dari ukuran, lalu syarat ukuran
 b = trimesh.creation.box((.2, .1, .4)); b.apply_translation((0, .05, .1)); q = trimesh.creation.box((.5, .01, .01)); sc = trimesh.Scene(); sc.add_geometry(b, node_name="Bodi", geom_name="Bodi"); sc.add_geometry(q, node_name="Spion kiri", geom_name="Spion"); sc.export("m.glb")
 m = pj.muat({"model": "m.glb"}); assert np.allclose(m["Bodi"].bounds, [[-100, -300, 0], [100, 100, 100]], atol=.01) and "Spion kiri" in m
@@ -82,6 +90,17 @@ def selisih(t):
 for t in (0, 3):
     r = selisih(t); print(f"lembar: gemuk {t} mm, terbaca {r:+.2f}"); assert abs(r - t) < .6
 
+# pencocok otomatis dengan garis dari lembar: dua bola harus kembali ke ukuran benarnya. Foto ujian yang garisnya ngawur tidak boleh berpengaruh atau dipilih
+import subprocess, sys
+def r3d(*a): return subprocess.run([sys.executable, pj.__file__, *a], capture_output=True, text=True)
+j = json.loads(Path("proyek.json").read_text()); T = json.loads(Path("titik.json").read_text()); ng = {"z": [[10, 10], [60, 15], [90, 90]]}; j["foto"]["palsu"] = dict(j["foto"]["depan"], peran="ujian", garis=ng); T["palsu"] = dict(T["depan"], garis=ng); j["batas"]["p95_persen"] = 1.5; Path("proyek.json").write_text(json.dumps(j)); Path("titik.json").write_text(json.dumps(T))
+Path("bentuk.py").write_text("""import numpy as np
+PARAM = {"r": ([50, 45], 20, 80), "y": ([0, -20], -60, 60), "z": ([70, 130], 0, 200)}
+def sdf(p, x, y, z): return np.minimum(*(np.sqrt(x * x + (y - b) ** 2 + (z - c) ** 2) - a for a, b, c in zip(p["r"], p["y"], p["z"])))
+"""); h = r3d("pas"); assert h.returncode == 0, h.stdout + h.stderr[-2000:]
+q = json.loads(Path("param.json").read_text()); print("pas dari lembar:", q); assert np.allclose(q["r"] + q["y"] + q["z"], [60, 35, 7.5, -32.5, 60, 145], atol=.6); h = r3d("pas", "palsu"); assert h.returncode == 1 and "ujian" in h.stderr
+Path("param.json").unlink()
+
 # kamera tidak masuk akal: kamera sehat diam, sedangkan terbalik, fokus terlalu pendek, jarak terlalu jauh, dan titik sebidang dilaporkan
 f0 = dict(arah=(1, -1, .5), wh=[3000, 2000]); kubus = np.array([(x, y, z) for x in (-50, 50) for y in (-50, 50) for z in (0, 80)], float); datar = kubus * [1, 1, 0]
 cm = lambda ar, f=1.5: np.r_[np.log(f * 3000), R.from_matrix(km.putaran(ar)).as_rotvec(), 0, 0, 500]
@@ -96,6 +115,17 @@ for n, ar in (("datar", (0, -.02, 1)), ("serong", (.8, -1, .7)), ("sisi", (-.9, 
     M = km.putaran(ar); c = np.r_[np.log(1.3 * 3000), R.from_matrix(M).as_rotvec(), -M @ [0, 0, 40] + [5, -8, 420]]; Q = {k: v for k, v in Y.items() if n != "datar" or k[0] == "d"}
     uv = km.proyek(np.tile(c, (len(Q), 1)), np.array(list(Q.values())))[0] + [1500, 1000] + rng.normal(0, 1, (len(Q), 2)); fb[n] = dict(arah=ar, wh=[3000, 2000], fokus="hp", peran="ujian" if n == "uji" else "acuan", titik=dict(zip(Q, uv.tolist())))
 _, H, _, _ = km.kalibrasi(fb, {"d0": Y["d0"].tolist(), "d1": Y["d1"].tolist()}, [200]); fk = [np.exp(H[n][0]) for n in fb]; print("fokus bersama:", *(f"{x:.0f}" for x in fk), "seharusnya 3900"); assert np.ptp(fk) < 1e-6 * fk[0] and abs(fk[0] / 3900 - 1) < .03
+
+# jarak yang tidak terkunci: tanpa fokus bersama, foto yang hanya punya titik sebidang harus ketahuan walau median kecil, sedangkan foto serong tidak
+for f in fb.values(): f.pop("fokus")
+gy = {}; _, H, E, _ = km.kalibrasi(fb, {"d0": Y["d0"].tolist(), "d1": Y["d1"].tolist()}, [200], gy); print("goyah:", {n: f"{x:.0%}" for n, x in gy.items()}); assert gy["datar"] > .2 > max(gy["serong"], gy["sisi"]) and np.median(list(E["datar"].values())) < 2
+assert "tidak terkunci" in lapor(f0, cm((1, -1, .5)), kubus, 500, 100, gy["datar"])[1]
+
+# percobaan yang diam tidak boleh lulus, kecuali yang memang diperiksa supaya tetap di tempat
+import ast
+U = {}; exec(compile(ast.Module([n for n in ast.parse(Path(pj.__file__).with_name("uji_coba.py").read_text(encoding="utf-8")).body if isinstance(n, ast.FunctionDef) or isinstance(n, ast.Assign) and n.targets[0].id == "WAJIB"], []), "uji_coba", "exec"), U)
+bk, tt = dict(jenis="putar", id="tutup", derajat=110, lulus={"antiGuling": True}), dict(jenis="putar", id="tutup", derajat=2)
+assert U["diam"](bk, 0, .3) and not U["diam"](bk, 0, 107) and U["lawan"]([bk, tt], bk) is tt and U["lawan"]([bk], bk) is None and U["diam"](dict(jenis="dorong"), 0, 0) and not U["diam"](dict(jenis="dorong", lulus={"geser": 5}), 0, 0)
 
 # cek_foto menolak pose terbalik: titik sebidang dari depan cocok untuk dua pose, "awal" memilih yang benar
 ck = np.r_[np.log(1500), R.from_matrix(km.putaran((0, -.75, .66))).as_rotvec(), 0, 0, 20000.]; pd = np.array([(x, y, 0) for x in (-90, 0, 90) for y in (-60, 0, 60)], float) * 20; Tt = np.c_[pd, cf.proyeksi(ck, pd, tengah)[0]]
@@ -121,10 +151,16 @@ for n, ar, tg, mdl in (("tutup", (.5, -1, .6), 20, None), ("buka", (.5, -1, .6),
     Fp[n] = dict(file=f"ref/{n}.png", garis=gt, titik={}) | ({"model": mdl} if mdl else {}); Tp[n] = dict(file=f"ref/{n}.png", garis=gt, titik=np.c_[sd, px].tolist(), kamera=c0.tolist()); Kp[n] = dict(file=f"ref/{n}.png", peran="acuan", wh=[600, 600], kamera=c0.tolist())
 Path("titik.json").write_text(json.dumps(Tp)); Path("kamera.json").write_text(json.dumps({"kamera": Kp})); Path("render").mkdir(exist_ok=True)
 pp = {"model": "model.glb", "batas": {"ukuran_persen": .5, "p95_persen": 1.5}, "foto": Fp, "ukuran": [dict(nama="tinggi", sumbu="Z", resmi=20, tanpa=[]), dict(nama="terbuka", sumbu="Z", resmi=60, tanpa=[], model="buka.glb"), dict(nama="lebar", sumbu="X", resmi=100, tanpa=[])]}
-import subprocess, sys
 def ukur(): Path("proyek.json").write_text(json.dumps(pp)); return subprocess.run([sys.executable, pj.__file__, "ukur"], capture_output=True, text=True)
 h = ukur(); assert h.returncode == 0, h.stdout + h.stderr[-2000:]
 Fp["buka"].pop("model"); h = ukur(); assert h.returncode == 1 and "buka" in h.stdout.split("BELUM LULUS")[0].splitlines()[-1], h.stdout; Fp["buka"]["model"] = "buka.glb"  # pose yang salah harus ketahuan
+Path("bentuk.py").write_text("""import trimesh
+PARAM = {"lebar": (80, 60, 130), "dalam": (95, 50, 120), "tinggi": (30, 5, 40), "buka": (45, 30, 90)}
+def jala(p, pose):
+    m = trimesh.creation.box((p["lebar"], p["dalam"], p["buka" if pose == "buka.glb" else "tinggi"])); m.apply_translation((0, 0, -m.bounds[0][2])); return m
+"""); Path("proyek.json").write_text(json.dumps(pp)); h = r3d("pas"); assert h.returncode == 0, h.stdout + h.stderr[-2000:]
+q = json.loads(Path("param.json").read_text()); print("pas dari jala, dua pose:", q); assert np.allclose([q[k] for k in ("lebar", "dalam", "tinggi", "buka")], [100, 80, 20, 60], atol=.8)
+pj.lihat(pp, ["0,0", "90,0"]); g = cv2.imread("render/lihat.jpg").astype(float); assert g.shape == (675, 1800, 3) and abs(g[:, :900] - g[:, 900:]).max() > 40  # lebar 100 dari depan, 80 dari samping
 Fp["bawah"]["warna"] = {"abu": [280, 280, 320, 320]}; pj.warna(pp, ["buka", "bawah"]); g = cv2.imread("render/warna_bawah.png").astype(float)
 assert g[220:260, 220:260].mean() > 40, "render dari bawah lantai gelap"; assert abs(g[220:260, 220:260].mean() - g[:20, :20].mean()) > 5, "benda tidak terlihat dari bawah"
 # jiplakan kasar yang meleset sampai 6 px harus menempel ke tepi

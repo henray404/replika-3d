@@ -39,7 +39,13 @@ if mode == "akhir":
     for x, y, z, a, b, en in ((0, 0, 1, .5, 1.3, 9), (-1.3, 0, .6, .3, 1.5, 5), (1.3, 0, .6, .3, 1.5, 5), (0, -1.6, .6, .8, .25, 2), (0, 1.6, .6, .8, .25, 2)):
         k = bpy.data.lights.new("k", "AREA"); k.shape = "RECTANGLE"; k.size = a * D; k.size_y = b * D; k.energy = en * D * D; q = bpy.data.objects.new("k", k); s.collection.objects.link(q); lampu.append((q, x, y, z))
 else: s.render.engine = "BLENDER_EEVEE"; s.eevee.taa_render_samples = 16
+def cam_vec(M): v, a = Matrix(M).to_quaternion().to_axis_angle(); return np.array(v) * a
+
+
 for f in J["foto"].values():
+    if "sudut" in f:  # sudut bebas: kamera 85 mm mengarah ke tengah benda, jarak secukupnya supaya seluruhnya masuk
+        az, el, zoom = f["sudut"]; az, el = np.radians([az, el]); q = Matrix.Rotation(az, 3, "Z") @ Matrix.Rotation(np.pi / 2 - el, 3, "X"); Rm = np.diag([1, -1, -1.]) @ np.array(q).T
+        W, H = 4, 3; fo = 85 / 36 * W; f["wh"] = W, H; f["kamera"] = [np.log(fo), *cam_vec(Rm), *(-Rm @ T * 1000 + [0, 0, 3.3 * D * 1000 / zoom])]
     c = np.array(f["kamera"]); W, H = f["wh"]; a = np.linalg.norm(c[1:4]); Rm = np.array(Matrix.Rotation(a, 3, Vector(c[1:4] / a))); t = -Rm.T @ c[4:7] / 1000; M = Rm.T @ np.diag([1, -1, -1.])
     if mode == "akhir":  # kamera di bawah lantai hanya melihat lantai, jadi lantainya disembunyikan dan lampunya dibalik ke bawah
         bawah = bool(t[2] < lo[2]); lantai.hide_render = bawah

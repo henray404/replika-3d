@@ -39,17 +39,36 @@ Ini sama dengan GLB standar (meter, Y ke atas, depan +Z) setelah dibuka di Blend
 | `unduh` | `ref/<nama>.jpg`, `ref/sumber.json`, `ref/lembar.jpg`. Batas 20 detik per URL, 6 sekaligus, lalu pindah ke URL berikutnya |
 | `kisi <foto> x0 y0 x1 y1 [skala] [gamma]` | `ref/kisi.jpg` berlabel piksel asli. Naikkan gamma untuk tepi gelap di bayangan |
 | `jiplak <foto> [radius] [bagian...]` | `garis` di `proyek.json` dan `ref/jiplak.jpg`. Lihat gambarnya; di bayangan bisa menempel ke tepi yang salah, ulangi bagian itu dengan radius kecil |
-| `kamera` | `kamera.json` (kamera dan titik 3D) dan `titik.json`. Isi kamera: log fokus piksel, 3 angka putaran, 3 angka geseran. `SALAH` (terbalik, fokus terlalu pendek) membuatnya keluar 1; `PERINGATAN` (hampir sebidang, terlalu jauh) tidak |
+| `kamera` | `kamera.json` (kamera dan titik 3D) dan `titik.json`. Isi kamera: log fokus piksel, 3 angka putaran, 3 angka geseran. `SALAH` (terbalik, fokus terlalu pendek) membuatnya keluar 1; `PERINGATAN` (hampir sebidang, terlalu jauh, jarak tidak terkunci) tidak. Periksa jaraknya di sana sebelum lanjut |
 | `lembar <gambar>` | Untuk desain fiksi: `ref/depan.png`, `kiri.png`, `belakang.png`, lalu `kamera.json`, `titik.json`, dan `garis` otomatis. Menolak lembar yang tampaknya tidak cocok. Butuh `resmi` untuk Z |
+| `pas [foto...]` | Menyetel parameter `bentuk.py` ke garis foto acuan dan ukuran resmi, menulis `param.json`. Keluar 1 kalau masih ada yang belum pas. Lihat bagian "Pencocok otomatis" |
 | `ukur` | tabel lulus/belum, `render/cek/*.png` (hijau foto, oranye model), `ringkas.json`. Kode keluar 1 kalau belum lulus |
 | `cek [--zebra] [foto...]` | `render/banding.jpg` atau `render/zebra.jpg` |
+| `lihat [--zebra] [az,el[,zoom]...] [model]` | `render/lihat.jpg` atau `render/lihat_zebra.jpg` dari sudut bebas. az 0 = depan, 90 = sisi +X, 180 = belakang; el 90 = atas, -90 = bawah. Tanpa sudut: empat arah. Di PowerShell beri tanda kutip: `"30,25"` |
 | `warna [foto...]` | `render/warna.jpg`: render kecil dengan bahan dan cahaya `akhir`, plus beda warna di kotak `warna` |
 | `akhir [foto...]` | langsung kembali; selesai kalau `render/akhir.log` berisi SELESAI. Foto pertama jadi `preview.png` |
-| `coba` | Menjalankan semua aksi `coba.json` di panel dengan Chrome terpisah: tabel hasil dan `render/coba/*.png`. Butuh panel aktif (`buka.sh`) |
+| `coba` | Menjalankan semua aksi `coba.json` di panel dengan Chrome terpisah: tabel hasil dan `render/coba/*.png`. Butuh panel aktif (`buka.sh`). Yang seharusnya bergerak tetapi diam ditulis `Tidak bergerak` dan dihitung gagal; engsel yang sudah di sasaran dijalankan sesudah percobaan ke sudut lain |
 | `tahap <nama>` | `waktu.jsonl`. Tahap referensi, kamera, bentuk, dan akhir dimulai otomatis oleh alatnya; `detail` dan `selesai` dipanggil sendiri |
 
 Render mengantre dengan render `r3d` dan Blender lain. Pekerjaan GPU selain Blender tidak terdeteksi, jadi cek sendiri.
-Untuk pencocokan otomatis, `scripts/pas_foto.py` memakai `render/cek/<foto>.npz` dari `ukur`.
+Foto PNG atau WebP transparan diratakan ke latar polos oleh `unduh`, `kisi`, `jiplak`, dan `kamera`; aslinya di `ref/asli/`. Foto yang sudah ada di `kamera.json` tidak disentuh.
+Part berulang (tombol, baut, lubang) tidak butuh alat sendiri: di Sculta pakai `at=[(x,y,z), ...]`, atau `inst(part, at=..., rot=...)`.
+
+## Pencocok otomatis
+Syaratnya `titik.json` sudah ada, dari `r3d kamera` atau `r3d lembar`. Bentuknya tetap milik proyek, di `bentuk.py` (atau file di `"bentuk"` pada `proyek.json`):
+
+```python
+import numpy as np
+PARAM = {"lebar": (70, 50, 90), "tebal": ([10, 12, 9], 5, 20)}   # nama: (awal, paling kecil, paling besar)
+def sdf(p, x, y, z): ...        # mm, negatif di dalam; atau def jala(p): return trimesh.Trimesh
+```
+
+- Pilih `sdf` untuk bentuk organik. Pilih `jala` untuk bentuk kotak, termasuk STL hasil Sculta yang dibangun dari `p`.
+- Boleh ditambah: argumen terakhir `pose` (isi `model` foto itu), `syarat(p)` berisi selisih mm yang harus nol (kehalusan, titik 3D pasti), dan `LEWATI = ["kaki"]` untuk awalan garis atau ukuran yang belum ada di bentuk ini.
+- Skrip pembangun model membaca `param.json`. `pas` berikutnya mulai dari angka di sana; hapus filenya untuk mulai dari `PARAM`.
+- Foto ujian tidak dibaca. Hasil `pas` bukan bukti lulus: bangun modelnya, lalu `ukur`.
+- Parameter yang "mentok di batas" berarti rentangnya kurang, atau bentuknya butuh parameter lain.
+- `bentuk.py` hanya boleh mengimpor numpy, scipy, trimesh, pillow, dan opencv. Jangan menjalankan apa pun saat diimpor, karena tiap proses mengimpornya lagi.
 
 ## Warna
 Warna dari trimesh dibulatkan ke 8 bit linear, sehingga hitam bergeser jadi ungu atau hijau. Sesudah `scene.export("model.glb")`:

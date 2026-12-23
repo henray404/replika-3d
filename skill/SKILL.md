@@ -9,8 +9,8 @@ Jangan pindah tahap sebelum lulus. Semua alat lewat satu perintah dari folder pr
 
 ```bash
 R=~/.agents/skills/replika-3d/scripts/r3d
-$R baru ~/Documents/3d/<proyek> "Judul"   # sekali, di awal; lalu cd ke foldernya
-$R unduh | kisi | jiplak | kamera | lembar | ukur | cek | warna | akhir | coba | tahap <nama>
+$R baru ~/Documents/3d/<proyek> "Judul" [hemat|cepat]   # sekali, di awal; lalu cd ke foldernya
+$R unduh | kisi | jiplak | kamera | lembar | pas | ukur | cek | lihat | warna | akhir | coba | tahap <nama>
 ```
 
 Di PowerShell pakai `r3d.cmd` di folder yang sama. Isi datanya lewat `proyek.json` (format dan arti perintah: `alat.md`). Jangan menyalin atau menulis ulang skripnya.
@@ -30,7 +30,7 @@ Tentukan jenisnya sebelum mencari referensi, dan sebutkan ke user dalam satu kal
 | **Hemat** (bawaan) | User tidak menyebut mode, atau minta "hemat" | Kerjakan sendiri berurutan. Jangan panggil subagent |
 | **Cepat** | User minta "cepat" atau "pakai subagent" | Baca `subagent.md`, lalu bagi kerja ke paling banyak 3 subagent |
 
-Tulis pilihannya di `mode` pada `proyek.json` dan sebutkan ke user di awal. Kalau alat subagent tidak tersedia, bilang ke user, lalu pakai hemat.
+Tulis pilihannya saat `r3d baru` (tersimpan di `mode` pada `proyek.json`) dan sebutkan ke user di awal. Kalau alat subagent tidak tersedia, bilang ke user, lalu pakai hemat.
 Syarat lulus di kedua mode sama.
 
 ## Pilih cara
@@ -56,6 +56,7 @@ Sisihkan 1 atau 2 foto sebagai `"peran": "ujian"`, jangan dipakai menyetel bentu
 
 **3. Bentuk (4 / 7 / 12).** Bodi polos dulu, dengan ukuran resmi dikunci di kode bentuknya. Kirim ke panel sedini mungkin.
 Jiplak garis luar per bagian (`jiplak` merapatkan titik kasar ke tepi), lalu `ukur` dan `cek`. Tanda `+` berarti kegemukan.
+Jangan menyetel angka satu per satu: tulis parameternya di `bentuk.py`, lalu `pas` mencarinya dari foto acuan (format: `alat.md`). `lihat` menampilkan sisi yang tidak ada fotonya.
 **Lulus:** ukuran luar dalam 2%, p95 tiap bagian di foto acuan dalam batas. Panel mengilap: `cek --zebra` mengalir tanpa patahan.
 
 **4. Detail (4 / 10 / 12).** Jalankan `$R tahap detail`, lalu tambah sambungan, tombol, lampu, tulisan, dan bahan.

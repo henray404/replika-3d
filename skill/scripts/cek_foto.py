@@ -68,17 +68,21 @@ def lekatkan(abu, G, r=8):
     return p + n * gaussian_filter1d(median_filter(o[g.argmax(1)].astype(float), 9), 2)[:, None]
 
 
-def nilai(nama, d, dasar, model, out):
-    m = trimesh.load(model, force="mesh")
+def siap(d, dasar):
+    """(foto, tengah, patokan, kamera, galat patokan px, piksel per mm, garis yang sudah dirapatkan). Dipakai juga oleh pas.py."""
     img = cv2.imread(str(dasar / d["file"])); h, w = img.shape[:2]; tengah = np.array([w / 2, h / 2])
     T = np.array(d["titik"], float)
     if "kamera" in d: c = np.array(d["kamera"]); q, z = proyeksi(c, T[:, :3], tengah); e, k = np.linalg.norm(q - T[:, 3:], axis=1), np.exp(c[0]) / z.mean()  # dari r3d lembar atau fokus bersama, sudah pasti
     else: c, e, k = kamera(T, tengah, max(h, w), d.get("awal"))
-    S = siluet(m, c, tengah, (h, w))
-    K = np.vstack([q[:, 0] for q in cv2.findContours(S, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)[0]]); pohon = cKDTree(K)
     abu = cv2.GaussianBlur(cv2.cvtColor(img, cv2.COLOR_BGR2GRAY), (0, 0), 1.5).astype(float)
     abu = 255 * (abu / 255) ** .45  # cerahkan, supaya tepi gelap di dalam bayangan terbaca
-    garis = {n: lekatkan(abu, g) for n, g in d["garis"].items()}
+    return img, tengah, T, c, e, k, {n: lekatkan(abu, g) for n, g in d["garis"].items()}
+
+
+def nilai(nama, d, dasar, model, out):
+    m = trimesh.load(model, force="mesh"); img, tengah, T, c, e, k, garis = siap(d, dasar); h, w = img.shape[:2]
+    S = siluet(m, c, tengah, (h, w))
+    K = np.vstack([q[:, 0] for q in cv2.findContours(S, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)[0]]); pohon = cKDTree(K)
     hasil = [f"{nama}: patokan meleset {np.median(e)/k:.1f} (maks {e.max()/k:.1f}, titik ke-{e.argmax()})"]
     t = max(2, w // 500); J = {}
     img[S > 0] = (img[S > 0] * .8 + np.array([40, 120, 255]) * .2).astype(np.uint8)
