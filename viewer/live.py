@@ -5,7 +5,17 @@ import json, os, shutil, sys, time, zipfile
 from contextlib import contextmanager
 from pathlib import Path
 
-AKAR = Path(os.environ.get("PANEL_AKAR") or Path(os.path.abspath(sys.argv[0])).parent.parent)  # dari jalur yang dipanggil, karena folder viewer bisa berupa tautan ke clone
+def akar():
+    """Folder berisi semua proyek. Folder viewer bisa berupa tautan ke clone, jadi clone-nya sendiri bukan akar."""
+    if e := os.environ.get("PANEL_AKAR"): return Path(e)
+    a, ini = Path(sys.argv[0]), Path(__file__).resolve().parent; C = [Path.home() / "Documents/3d"]
+    if a.name in ("live.py", "buka.py", "server.py"): C[:0] = [Path(os.path.abspath(Path(d) / a)).parent.parent for d in (os.environ.get("PWD") or ".", ".")]  # PWD menyimpan jalur tautan, getcwd tidak
+    for c in C:
+        if (c / "viewer").is_dir() and (c / "viewer").resolve() == ini and not (c / "pasang.py").exists(): return c
+    sys.exit(f"Folder proyek 3D tidak ditemukan dari {a}. Jalankan lewat ~/Documents/3d/viewer/, atau isi PANEL_AKAR dengan folder yang berisi viewer dan proyeknya")
+
+
+AKAR = akar()
 SUMBER = {".py", ".sculta", ".sh", ".json", ".toml", ".js", ".mjs", ".scad"}
 
 

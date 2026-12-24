@@ -41,6 +41,8 @@ try:
         assert ATURAN in isi(h / X) and ATURAN.replace("\n", "\r\n") in isi(h / C) and all(isi(h / k).startswith(t) for k, t in lama.items())
         assert sorted(isi(p) for p in (h / ".replika-3d/cadangan").glob("*/*")) == sorted(lama.values())
         subprocess.run([sys.executable, str(v / "live.py"), "coba", "10", "Mulai"], check=True); assert (h / "Documents/3d/coba/live.json").is_file(), "panel menulis di luar ~/Documents/3d"
+        e = os.environ | {"PWD": str(v)}; r = subprocess.run([sys.executable, "live.py", "nisbi", "10", "Mulai"], cwd=v, env=e, capture_output=True, text=True)
+        assert r.returncode == 0 and (h / "Documents/3d/nisbi/live.json").is_file(), "jalur relatif dari folder tautan memakai akar yang salah: " + r.stderr
         kini = {k: isi(h / k) for k in lama}; pasang(h, "default", salin=salin); assert kini == {k: isi(h / k) for k in lama}, "ulang mengubah berkas"
         (h / C).write_bytes((isi(h / C) + "tambahan\r\n").encode())
         pasang(h, "manual", salin=salin); assert isi(h / C) == lama[C] + "tambahan\r\n" and isi(h / X) == lama[X]
