@@ -189,7 +189,7 @@ def main(pr, pilih):
         v = v0; kabar = 0; meleset = lambda x: max([sisa(p95(x[0])), *(abs(x[1]) / longgar * .6)]); calon = [(meleset(awal), v0, awal)]  # 1 = tepat di batas
         print(f"{len(v)} parameter, {N} titik garis, batas p95 " + ", ".join(f"{x:.2f}" for x in dict.fromkeys(lim.values())) + " mm", flush=True)
         def cocok(v, BU, BH): v = least_squares(lambda v: np.r_[susun(semua(v), BU, BH), tahan(v)], v, jac=lambda v: jac(v, BU, BH), bounds=(lo, hi), x_scale=sk, max_nfev=30, ftol=3e-4, xtol=1e-5).x; x = semua(v); return meleset(x), v, x
-        for jalur, BH in ((("halus", 1.), ("foto", .05)) if G["sdf"] else (("foto", 0.),)):  # jalur halus ditinggalkan begitu ada garis foto di luar batas, lalu diulang dari awal dengan foto sebagai penentu
+        for jalur, BH in ((("halus", 1.), ("foto", 0.)) if G["sdf"] else (("foto", 0.),)):  # jalur halus ditinggalkan begitu ada garis foto di luar batas, lalu diulang dari awal dengan foto sebagai penentu
             v = v0; berat = np.ones(N)
             for putaran, BU in enumerate((.05, .16, .5), 1):  # foto dulu, lalu ukuran resmi makin mengikat; dibalik berarti cepat tersangkut
                 langkah = 0; t1 = time.time(); calon.append(cocok(v, BU, BH)); v, akhir = calon[-1][1:]; e = p95(akhir[0])
