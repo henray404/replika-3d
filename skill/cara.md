@@ -33,6 +33,14 @@ Contoh skrip: `contoh/byd-seal/src/` di folder skill ini. Untuk dibaca; foto, da
 Gagal di BYD: mesh rapat yang semua titiknya bebas, dimuluskan dengan Laplacian. Zebra bergelombang, muncul duri, garis tengah tidak stabil, dan sekitar 7 menit terbuang.
 Titik bebasnya terlalu banyak dibanding data foto, jadi galat jiplakan ikut terbentuk di permukaan. Kerangka kasar membatasi kebebasan itu.
 
+## Makhluk dan organik realistis
+Urutan, alat, dan syarat lulus: `makhluk.md`. Contoh memakai alatnya: `contoh/kepala-kadal/`.
+
+Gagal:
+- Keping sisik tempelan (pelat terpisah yang disebar di atas badan), walaupun palet dan normal map-nya sudah diperbaiki. Hasilnya tetap mainan, karena sela, lipatan, dan bayangannya tidak menyambung. Buang, jangan ditambal.
+- Menilai kulit di bawah lampu datar atau HDRI mendung saja: semuanya tampak seperti batu.
+- Membuat seluruh badan sebelum kepalanya lulus: kesalahan bahan terulang di semua bagian.
+
 ## Kesalahan proses yang sudah pernah terjadi
 | Yang terjadi | Akibat | Pencegahan |
 |---|---|---|

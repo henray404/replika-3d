@@ -193,7 +193,7 @@ sq = np.array(Fp["bawah"]["garis"]["tepi"], float); Fp["bawah"]["kasar"] = {"sis
 # makhluk: contoh kepala kadal di jala kasar, dua elemen, model panel, lalu satu render sangat kecil dengan lingkungan buatan
 mk = d / "mk"; mk.mkdir(); os.chdir(mk); Path("proyek.json").write_text('{"foto": {}}'); kd = str(Path(pj.__file__).parents[1] / "contoh/kepala-kadal/kepala.py"); lt = np.full((64, 128, 3), .6, np.float32); lt[32:] = .15; cv2.imwrite("langit.hdr", lt); cv2.imwrite("acuan.png", np.full((60, 80, 3), 90, np.uint8))
 h = r3d("makhluk", kd, "langit.hdr", "es", "kasar"); assert h.returncode == 0, h.stdout + h.stderr[-2000:]; es = dict(np.load("bagian/kulit.npz")); h = r3d("makhluk", kd, "langit.hdr", "api", "kasar", "panel"); assert h.returncode == 0, h.stdout + h.stderr[-2000:]; api = dict(np.load("bagian/kulit.npz"))
-assert es["embun"].max() > .5 and es["suhu"].max() == 0 and api["suhu"].max() > .5 and .001 < (api["suhu"] > .1).mean() < .25 and "embun" not in api and len(es["v"]) == len(api["v"])
+assert es["embun"].max() > .5 and es["suhu"].max() == 0 and api["suhu"].max() > .5 and .001 < (api["suhu"] > .1).mean() < .25 and "embun" not in api
 bh = Path("model.glb").read_bytes(); bh = json.loads(bh[20:20 + int.from_bytes(bh[12:16], "little")]); m = next(x for x in bh["materials"] if x["name"] == "kulit"); assert {"normalTexture", "emissiveTexture", "occlusionTexture"} <= set(m) and {x["name"] for x in bh["nodes"]} >= {"Kulit", "Mata"}
 Path("alat.py").write_text("""import numpy as np
 from makhluk import foto as F, kulit as K, organ as O, panggang as G

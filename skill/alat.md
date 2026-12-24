@@ -48,6 +48,8 @@ Ini sama dengan GLB standar (meter, Y ke atas, depan +Z) setelah dibuka di Blend
 | `warna [foto...]` | `render/warna.jpg`: render kecil dengan bahan dan cahaya `akhir`, plus beda warna di kotak `warna` |
 | `akhir [foto...]` | langsung kembali; selesai kalau `render/akhir.log` berisi SELESAI. Foto pertama jadi `preview.png` |
 | `coba` | Menjalankan semua aksi `coba.json` di panel dengan Chrome terpisah: tabel hasil dan `render/coba/*.png`. Butuh panel aktif (`buka.sh`). Yang seharusnya bergerak tetapi diam ditulis `Tidak bergerak` dan dihitung gagal. Gagal juga: putaran di luar 50-150% dari yang diminta, tombol geser yang bergerak kurang dari separuh `batas`-nya, dan dorongan tanpa `lulus` yang menggeser induknya lebih dari 5 mm. Engsel yang sudah di sasaran dijalankan sesudah percobaan ke sudut lain |
+| `makhluk <skrip.py> [...]` | Menjalankan skrip proyek dengan paket `makhluk`. Nama yang belum didefinisikan ditolak sebelum skrip mulai. Lihat `makhluk.md` |
+| `potret [nama,...] [persen] [sampel] [adegan.json]` | `render/p_<nama>.png` dari `render/adegan.json`, bawaan 40 persen dan 48 sampel. Foto yang punya `acuan` disandingkan di `render/sanding.jpg` |
 | `tahap <nama>` | `waktu.jsonl`. Tahap referensi, kamera, bentuk, dan akhir dimulai otomatis oleh alatnya; `detail` dan `selesai` dipanggil sendiri |
 
 Render mengantre dengan render `r3d` dan Blender lain. Pekerjaan GPU selain Blender tidak terdeteksi, jadi cek sendiri.

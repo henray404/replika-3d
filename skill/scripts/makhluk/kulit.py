@@ -147,14 +147,15 @@ def tumbuhkan(P, N, sk, ukur, kuat=1., lunas=0., tumpuk=.5, retak=0., lubang=0.,
 
 
 # ---------- warna ----------
-def cat(P, N, A, pal, perut=0., belang=None, skala=1., bercak=.6):
-    """Warna berlapis (linear) dan kekasaran. pal (hex): gelap, tengah, terang, perut, alur, aus, dan boleh hangat. skala 1 cocok untuk kepala 60 mm; pakai panjang kepala / 60.
+def cat(P, N, A, pal, perut=0., belang=None, skala=1., bercak=.7):
+    """Warna berlapis (linear) dan kekasaran. pal (hex): gelap, tengah, terang, perut, alur, aus, dan boleh hangat, bercak. skala 1 cocok untuk kepala 60 mm; pakai panjang kepala / 60.
     Pigmen sengaja tidak mengikuti batas sisik: satu warna per sisik langsung terbaca CG."""
     p = {k: lin(v) for k, v in pal.items()}; r = A["acak"]; b1 = halus(fbm(P, 38 * skala, 4, 1.), -.7, .8); b2 = halus(fbm(P, 9 * skala, 4, 5.), -.7, .7); perut = np.clip(np.broadcast_to(perut, len(P)), 0, 1)
     c = campur(p["gelap"], p["tengah"], .15 + .7 * b1); c = campur(c, p.get("hangat", p["tengah"]), .55 * halus(fbm(P, 21 * skala, 4, 51.) + .3 * (r[:, 1] - .5), .12, .6)); c = campur(c, p["terang"], np.clip(.55 * b2 * b1 + .30 * (r[:, 2] - .35), 0, 1))
     if belang is not None: c = c * (1 - .55 * belang)[:, None]
     c = campur(c, p["perut"], np.clip(perut * (.8 + .25 * b2), 0, 1)); c = c * ((.78 + .44 * r[:, 3]) * (1 + .16 * fbm(P, 1.6 * skala, 3, 9.)))[:, None]
     b3 = halus(fbm(P, 5.5 * skala, 4, 31.) + .25 * derau(P, .8 * skala, 4.), .02, .17) * (.35 + .65 * halus(fbm(P, 24 * skala, 2, 41.), -.3, .3)); c = c * ((1 - bercak * b3 * (1 - .85 * perut)) * (1 - .35 * np.clip(-A["depan"], 0, .7)))[:, None]
+    b4 = halus(fbm(P, 8 * skala, 5, 111.) + .22 * derau(P, .7 * skala, 113.), .10, .21) * (.3 + .7 * halus(fbm(P, 30 * skala, 2, 117.), -.35, .25)); c = campur(c, p.get("bercak", p["terang"] * 1.15), .75 * bercak * b4 * (1 - .5 * perut))  # bercak terang bertepi tegas, seperti di kulit kaiman
     a = np.clip(A["alur"] * 1.05 + .6 * A["retak"], 0, 1); c = campur(c, p["alur"] * (.6 + .8 * b2)[:, None], a * .82); c = c * (1 - .75 * A["lubang"])[:, None]
     aus = halus(A["tepi"], .1, .22) * halus(-A["tepi"], -.55, -.25) * halus(A["depan"], .0, .5) * halus(derau(P, 5. * skala, 3.) + .5 * derau(P, .9 * skala), -.3, .7); c = campur(c, p["aus"], .42 * aus)
     return np.clip(c, 0, 1), np.clip(.31 + .14 * fbm(P, 3. * skala, 3, 2.) + .10 * (r[:, 1] - .5) - .06 * aus + .22 * a, .2, 1)

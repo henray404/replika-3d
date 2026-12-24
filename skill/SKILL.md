@@ -1,6 +1,6 @@
 ---
 name: replika-3d
-description: Alur kerja membuat model 3D yang mirip benda nyata (mobil, motor, laptop, HP, stik PS4, mouse, botol, sepatu, robot, perabot, produk apa pun yang bisa difoto). Juga untuk karakter fiksi atau desain baru yang belum ada wujudnya, dengan lembar tiga tampak dari agy. Pakai setiap kali user minta model 3D dari benda, merek, karakter, atau foto yang sudah ada, atau bilang hasilnya "kurang mirip", "terlalu besar", "bulky", "bentuknya beda". Use when replicating a real-world object, vehicle, or product in 3D or when a replica does not look like the original. Berisi pilihan cara per jenis benda, urutan kerja dengan syarat lulus, dan alat siap pakai (unduh foto, kalibrasi kamera, ukur ke foto, render). Untuk part baru yang tidak meniru apa-apa, cukup skill sculta.
+description: Alur kerja membuat model 3D yang mirip benda nyata (mobil, motor, laptop, HP, stik PS4, mouse, botol, sepatu, robot, perabot, produk apa pun yang bisa difoto). Juga untuk karakter fiksi atau desain baru yang belum ada wujudnya, dengan lembar tiga tampak dari agy, dan makhluk atau hewan realistis (naga, reptil, monster). Pakai setiap kali user minta model 3D dari benda, merek, karakter, atau foto yang sudah ada, atau bilang hasilnya "kurang mirip", "terlalu besar", "bulky", "bentuknya beda", "seperti mainan", "kurang realistis". Use when replicating a real-world object, vehicle, or product in 3D or when a replica does not look like the original. Berisi pilihan cara per jenis benda, urutan kerja dengan syarat lulus, dan alat siap pakai (unduh foto, kalibrasi kamera, ukur ke foto, render). Untuk part baru yang tidak meniru apa-apa, cukup skill sculta.
 ---
 
 # Replika 3D benda nyata
@@ -10,7 +10,7 @@ Jangan pindah tahap sebelum lulus. Semua alat lewat satu perintah dari folder pr
 ```bash
 R=~/.agents/skills/replika-3d/scripts/r3d
 $R baru ~/Documents/3d/<proyek> "Judul" [hemat|cepat]   # sekali, di awal; lalu cd ke foldernya
-$R unduh | kisi | jiplak | kamera | lembar | pas | ukur | cek | lihat | warna | akhir | coba | tahap <nama>
+$R unduh | kisi | jiplak | kamera | lembar | pas | ukur | cek | lihat | warna | akhir | coba | tahap <nama> | makhluk | potret
 ```
 
 Di PowerShell pakai `r3d.cmd` di folder yang sama. Isi datanya lewat `proyek.json` (format dan arti perintah: `alat.md`). Jangan menyalin atau menulis ulang skripnya.
@@ -23,6 +23,8 @@ Tentukan jenisnya sebelum mencari referensi, dan sebutkan ke user dalam satu kal
 | **Nyata** | Ada merek, tipe, atau foto benda aslinya | Foto asli dan ukuran resmi. Jangan pakai agy |
 | **Fiksi atau desain baru** | Karakter, atau ide yang belum pernah dibuat | Baca `fiksi.md`: lembar tiga tampak, agy hanya kalau perlu |
 | **Campuran** | Karakter fiksi berisi komponen nyata | Kulit luar lewat `fiksi.md`, tiap komponen dari datasheet |
+
+Tanyakan juga ke dirimu: apakah ini **makhluk atau permukaan organik yang harus realistis**? Kalau ya, atau user bilang "realistis", wajib baca `makhluk.md` dan ikuti urutannya sejak putaran pertama. Jalur ini ditambahkan di atas jenis yang terpilih: bentuk naga tetap dari `fiksi.md`, permukaannya dari `makhluk.md`.
 
 ## Pilih mode
 | Mode | Kapan | Cara kerja |
@@ -39,11 +41,14 @@ Syarat lulus di kedua mode sama.
 | Kotak, mekanis (laptop, HP, casing, perabot) | Sculta |
 | Organik, genggam (stik, mouse, botol, sepatu) | SDF di Python, dicocokkan ke foto, lalu marching cubes |
 | Panel mengilap (mobil, motor, helm) | Kerangka kasar Catmull-Clark dicocokkan ke foto, lalu dipotong jadi panel. Jangan mesh rapat bebas: pantulannya bergelombang |
+| Makhluk, kulit bersisik, organik realistis | `makhluk.md`: satu permukaan SDF, sisik dari perpindahan, bahan Cycles, HDRI. Jangan menempel keping sisik |
 
 Baca bagian yang cocok di `cara.md` sebelum menulis kode. Cara yang sudah terbukti gagal juga ada di sana.
 
 ## Tahap
 Angka dalam kurung adalah target menit untuk benda kotak / genggam / mobil. Ini sasaran, belum terbukti. Kalau lewat dua kali target, ganti pendekatan.
+
+Untuk makhluk realistis, urutan dan syarat lulusnya ada di `makhluk.md`.
 
 **1. Referensi (3 / 3 / 5).** Isi `resmi` untuk panjang, lebar, dan tinggi sebelum membuat bentuk apa pun.
 Kumpulkan minimal 3 foto asli dari sudut berbeda, tiap foto dengan URL cadangan. Urutan kepercayaan: ukuran resmi, foto, gambar teknik.

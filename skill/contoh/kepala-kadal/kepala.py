@@ -1,6 +1,6 @@
 """Contoh kecil jalur makhluk: kepala kadal 60 mm, moncong ke -Y, tanpa badan. Ini contoh memakai alatnya, jangan dipakai sebagai bentuk awal hewan lain.
 r3d makhluk kepala.py <lingkungan.hdr> [api|es|tanpa] [kasar] [panel]     lalu: r3d potret [samping|mata|dekat] 60 64
-kasar = jala jarang untuk tes. panel = tulis juga model.glb bertekstur."""
+kasar = jala jarang untuk tes. panel = jala rapat merata lalu model.glb bertekstur; jalankan terpisah, sesudah rendernya lulus."""
 import sys, time
 import numpy as np
 from scipy.interpolate import PchipInterpolator
@@ -45,7 +45,8 @@ FOTO = dict(samping=F.kamera((168, -104, 22), (0, 1, 0), fokus=(11, -8, 4), lens
             mata=F.kamera((74, -44, 24), (9, -4, 6), fokus=(13.5, -5, 7.5), lensa=100, f=16, kunci=(-.5, .9, -.5)),
             dekat=F.kamera((92, 10, -4), (12, 17, -2), lensa=100, f=16, kunci=(-.8, .7, -.3)))
 v0, t0 = K.simpanan("kepala", open(__file__, encoding="utf-8").read().split("# ---------- kamera")[0] + str(KASAR), lambda: K.jala_kasar(f, (-18, -32, -17), (18, 64, 18), .9 if KASAR else .5)); n0 = K.normal(v0, t0); catat("jala kasar", len(v0))
-v, t = K.rapatkan(v0, t0, F.rapat(FOTO.values(), 14 if KASAR else 1.4, kasar=2., permukaan=(v0, n0))); v = K.proyeksikan(f, v, .4, 1 if KASAR else 2); N = K.normal(v, t); catat("rapat", len(v))
+target = (lambda P: np.full(len(P), 1.2 if KASAR else .25)) if "panel" in sys.argv else F.rapat(FOTO.values(), 14 if KASAR else 1.4, kasar=2., permukaan=(v0, n0))  # panel dilihat dari semua sisi, jadi tidak boleh jarang di belakang
+v, t = K.rapatkan(v0, t0, target); v = K.proyeksikan(f, v, .4, 1 if KASAR else 2); N = K.normal(v, t); catat("rapat", len(v))
 
 # ---------- sisik ----------
 yb = np.arange(-29, 8, 1.75); baris = [np.c_[LEBAR(yb) * .97, yb, BIBIR(yb) + s] for s in (1.15, -1.15)]; P0 = K.proyeksikan(f, np.vstack([b * [s, 1, 1] for b in baris for s in (1, -1)]), 3., 8); S0 = np.full(len(P0), 1.9)
@@ -57,7 +58,7 @@ leher = K.halus(v[:, 1], 18, 30); H, A = K.tumbuhkan(v, N, sk, ukur, kuat=(1 - .
 H = H + dekat * (luar > 0) * .11 * np.cos(2 * np.pi * cl / .85 + 1.2 * K.derau(v, 1.3)) * K.halus(cl, .3, .7) * K.halus(-cl, -2.6, -1.3) + leher * .18 * K.fbm(v * [1, 2.2, .8], 5.5, 3, 4.)  # kerut kelopak dan leher
 
 # ---------- warna, elemen, organ ----------
-PAL = dict(gelap="#2a2c22", tengah="#5b5a42", terang="#9a946f", perut="#a89d80", hangat="#7a5a38", alur="#15130e", aus="#b9b397"); perut = K.halus(-v[:, 2], 1, 11); warna, kasar = K.cat(v, N, A, PAL, perut); daerah = np.clip(K.halus(v[:, 1] - .7 * v[:, 2], -14, 26) * (1 - tepi) * (1 - .7 * dekat), 0, 1)
+PAL = dict(gelap="#2a2c22", tengah="#5b5a42", terang="#9a946f", perut="#a89d80", hangat="#7a5a38", bercak="#b59a55", alur="#15130e", aus="#b9b397"); perut = K.halus(-v[:, 2], 1, 11); warna, kasar = K.cat(v, N, A, PAL, perut); daerah = np.clip(K.halus(v[:, 1] - .7 * v[:, 2], -14, 26) * (1 - tepi) * (1 - .7 * dekat), 0, 1)
 warna, kasar, lebih = K.elemen(ELEMEN, v, N, A, warna, kasar, kuat=.55, daerah=daerah); gelap = np.maximum(tepi * (cl < .5), .85 * lekuk); warna = K.campur(warna, K.lin("#17130f"), .85 * gelap); w = v + N * H[:, None]
 K.simpan(B + "kulit.npz", w, t, warna=warna, kasar=np.clip(kasar + .05 * lekuk, 0, 1), basah=np.clip(.9 * tepi * (cl < .6) + .5 * hidung, 0, 1), sss=.12 + .08 * perut, alur=A["alur"], **lebih); part = [F.part("Kulit", B + "kulit.npz", "kulit")]; catat("kulit")
 O.iris_tex(B + "iris.png", n=300 if KASAR else 1400, celah=(.20, .27), miring=.1); bola, kornea, air = [], [], []
