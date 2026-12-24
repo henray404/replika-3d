@@ -47,6 +47,11 @@ def kamera(T, tengah, ukuran, awal=None):
     return best.x, np.linalg.norm(p - uv, axis=1), np.exp(best.x[0]) / z.mean()
 
 
+def skala(pr, model, besar):
+    """Ukuran acuan batas p95 untuk satu model: ukuran terbesar model itu sendiri, tidak pernah lebih longgar dari ukuran terbesar proyek."""
+    r = lambda p: [u["resmi"] for u in pr["ukuran"] if u["resmi"] and p(u)]; return min(max(r(lambda u: True)), max([float(besar), *r(lambda u: u.get("model", pr["model"]) == model)]))
+
+
 def pandang(c): return R.from_rotvec(c[1:4]).as_matrix()[2]
 
 

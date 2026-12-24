@@ -154,6 +154,37 @@ def muat(pr):
     return O
 
 
+def lolos(o, arah, S):
+    """Sinar dari o ke arah tidak mengenai satu pun segitiga S (n, 3, 3)."""
+    a, u, v = S[:, 0], S[:, 1] - S[:, 0], S[:, 2] - S[:, 0]; h = np.cross(arah, v); det = (u * h).sum(1); det = np.where(abs(det) < 1e-12, np.inf, det); w = o - a; p = (w * h).sum(1) / det; q = np.cross(w, u); r = q @ arah / det
+    return not ((p >= 0) & (r >= 0) & (p + r <= 1) & ((v * q).sum(1) / det > .01)).any()
+
+
+def lubang(m, kecil, S):
+    """Tepi terbuka lebih lebar dari `kecil` mm yang terlihat dari luar: [(lebar, titik tengah)]. S = segitiga semua part.
+    Dilewati: lembaran tipis seperti stiker, dan sisi terbuka yang tertutup part lain, misalnya bawah tombol di dalam casing."""
+    import trimesh
+    m = trimesh.Trimesh(m.vertices, m.faces, process=False); m.merge_vertices(merge_tex=True, merge_norm=True, digits_vertex=4); m.update_faces(m.nondegenerate_faces()); K = np.sort(m.edges, 1); tepi, n = np.unique(K, axis=0, return_counts=True); tepi = tepi[n == 1]; O = []
+    if not len(tepi): return O
+    def tegak(g): g = g - g.mean(0); return np.linalg.svd(g.T @ g)[2][2]  # arah tegak lurus bidang tepi
+    def terlihat(g, pusat): c = g.mean(0); d = tegak(g); d = d if d @ (c - pusat) > 0 else -d; return any(lolos(o, d, S) for o in np.r_[[c], c + (g[::max(1, len(g) // 8)] - c) * .5])
+    badan = trimesh.graph.connected_component_labels(m.edges, len(m.vertices)); putus = trimesh.graph.connected_component_labels(tepi, len(m.vertices))
+    for b in np.unique(badan[tepi[:, 0]]):
+        T = tepi[badan[tepi[:, 0]] == b]; G = [m.vertices[np.unique(T[putus[T[:, 0]] == p])] for p in np.unique(putus[T[:, 0]])]; w = [float(np.linalg.norm(np.ptp(g, 0))) for g in G]; g = G[int(np.argmax(w))]
+        tebal = np.ptp((m.vertices[badan == b] - g.mean(0)) @ tegak(g))
+        if tebal > .25 * max(w): O += [(x, y.mean(0)) for x, y in zip(w, G) if x > kecil and terlihat(y, m.vertices[badan == b].mean(0))]
+    return O
+
+
+def bolong(M, pr, model, kecil, satu):
+    """Permukaan bentuk.py (hasil r3d pas) yang tidak ada di model: potongan yang tembus tidak terlihat dari garis luar maupun dari tepi jala."""
+    import pas, trimesh
+    from scipy.spatial import cKDTree
+    m = trimesh.util.concatenate(M); X = pas.permukaan(pr, model, m.bounds, satu)
+    if X is None: return None
+    d = cKDTree(trimesh.sample.sample_surface(m, 200000, seed=0)[0]).query(X)[0]; return (float(d.max()), X[d.argmax()]) if d.max() > 2.5 * kecil else None
+
+
 def ukur(pr):
     import cek_foto, trimesh
     B = {}; gagal = []; H = {"ukuran": {}, "foto": {}}; R = [u["resmi"] for u in pr["ukuran"] if u["resmi"]]
@@ -170,9 +201,14 @@ def ukur(pr):
     T = json.loads(Path("titik.json").read_text()); D = Path("render/cek"); D.mkdir(parents=True, exist_ok=True); M = {n: pr["foto"].get(n, {}).get("model", pr["model"]) for n in T}; stl = {}
     for i, f in enumerate(dict.fromkeys(M.values())): stl[f] = str(D / f"model{i or ''}.stl"); trimesh.util.concatenate(list(bagian(f).values())).export(stl[f])
     if x := [n for n, f in pr["foto"].items() if f.get("garis") and f["garis"] != T.get(n, {}).get("garis")]: print("PERINGATAN: garis di proyek.json berubah sesudah kamera, jalankan r3d kamera lagi:", ", ".join(x))
-    cek_foto.main("titik.json", None, str(D), {n: stl[f] for n, f in M.items()}); lim = max(R) * pr["batas"]["p95_persen"] / 100; print(f"\nbatas p95 per bagian {lim:.1f} mm")
+    cek_foto.main("titik.json", None, str(D), {n: stl[f] for n, f in M.items()}); lim = {f: cek_foto.skala(pr, f, max(np.ptp(np.vstack([q.vertices for q in bagian(f).values()]), 0))) * pr["batas"]["p95_persen"] / 100 for f in stl}; print("\nbatas p95 per bagian " + (f"{x[0]:.1f} mm" if len(x := list(dict.fromkeys(round(v, 1) for v in lim.values()))) == 1 else ", ".join(f"{f} {v:.2f} mm" for f, v in lim.items())))
+    for f in stl:
+        S = np.vstack([q.triangles for q in bagian(f).values()])
+        for n, q in bagian(f).items():
+            if not n.startswith(tuple(pr.get("terbuka", [])) or ("\0",)) and (x := lubang(q, 2 * lim[f], S)): gagal.append(f"lubang {n}"); print(f"BERLUBANG: {n} di {f}, {len(x)} lubang, terbesar {max(x, key=lambda y: y[0])[0]:.1f} mm di sekitar {np.round(max(x, key=lambda y: y[0])[1]).astype(int).tolist()}")
+        if "bentuk" not in pr.get("terbuka", []) and (x := bolong(list(bagian(f).values()), pr, f, lim[f], len(stl) == 1)): gagal.append(f"tembus {f}"); print(f"BERLUBANG: permukaan bentuk.py di sekitar {np.round(x[1]).astype(int).tolist()} tidak ada di {f}, model terdekat {x[0]:.1f} mm dari situ")
     for n in T:
-        d = np.load(D / f"{n}.npz"); J = {k[8:]: np.abs(d[k]) for k in d.files if k.startswith("selisih_")}; a = np.concatenate(list(J.values())); buruk = [k for k, v in J.items() if np.percentile(v, 95) > lim]; per = pr["foto"].get(n, {}).get("peran", "acuan")
+        d = np.load(D / f"{n}.npz"); J = {k[8:]: np.abs(d[k]) for k in d.files if k.startswith("selisih_")}; a = np.concatenate(list(J.values())); buruk = [k for k, v in J.items() if np.percentile(v, 95) > lim[M[n]]]; per = pr["foto"].get(n, {}).get("peran", "acuan")
         H["foto"][n] = dict(peran=per, median=round(float(np.median(a)), 2), p95=round(float(np.percentile(a, 95)), 2), maks=round(float(a.max()), 2)); h = H["foto"][n]
         print(f"{n:14s} {per:6s} median {h['median']:6.2f}  p95 {h['p95']:6.2f}  maks {h['maks']:6.2f} mm  {'BELUM LULUS: ' + ', '.join(buruk) if buruk else 'lulus'}"); gagal += [n] if buruk else []
     if pr.get("asal") == "desain": print("Acuannya lembar desain: ini bukti sesuai desain, bukan bukti mirip benda nyata")
