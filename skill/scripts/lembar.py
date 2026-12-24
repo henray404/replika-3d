@@ -13,6 +13,20 @@ TAMPAK = {"depan": (0, -1, 0), "kiri": (1, 0, 0), "belakang": (0, 1, 0)}
 JAUH = 50  # shortcut: fokus 50x lebar gambar sebagai pengganti kamera ortogonal, galat sekitar 0,2%; ganti kalau render.py mendukung ORTHO
 
 
+def beda(D, B):
+    """Bagian yang beda antara siluet depan dan belakang, dari yang terbesar. D dan B = topeng tampak, sudah dipotong ke kotaknya."""
+    t = max(len(D), len(B)); tepi = []
+    for m in (D, B[:, ::-1]):  # belakang dicermin supaya kiri dan kanannya sama dengan gambar depan
+        m = cv2.resize(m, (m.shape[1], 400), interpolation=cv2.INTER_NEAREST); ada = m.any(1); tepi.append(np.where(ada, [m.argmax(1), m.shape[1] - m[:, ::-1].argmax(1)], np.nan))
+    a, b = tepi; b = b + np.nanmedian(a.mean(0) - b.mean(0)); L, K = np.nan_to_num(100 * (a - b) / t) * [[-1], [1]]; lebih = L + K; O = []  # + berarti depan lebih lebar
+    y = np.flatnonzero(abs(lebih) > 1.5)
+    for g in np.split(y, np.flatnonzero(np.diff(y) > 6) + 1) if len(y) else []:
+        if len(g) < 4: continue
+        k, n, e = L[g].mean(), K[g].mean(), lebih[g].mean(); sisi = "kedua sisi" if min(abs(k), abs(n)) > .4 * max(abs(k), abs(n)) else "sisi " + ("kiri" if abs(k) > abs(n) else "kanan") + " gambar depan"
+        O.append((abs(e) * len(g), f"ketinggian {100 - (g[-1] + 1) / 4:.0f}-{100 - g[0] / 4:.0f}% dari tanah, {sisi}: tampak {'depan' if e > 0 else 'belakang'} lebih lebar {abs(e):.1f}% tinggi"))
+    return [x for _, x in sorted(O, reverse=True)[:4]]
+
+
 def pisah(im):
     """Kotak dan topeng tiap tampak, dari latar polos. Mengembalikan juga daftar alasan lembar ditolak."""
     H, W = im.shape[:2]; tepi = np.concatenate([im[:6].reshape(-1, 3), im[-6:].reshape(-1, 3), im[:, :6].reshape(-1, 3), im[:, -6:].reshape(-1, 3)]).astype(int); latar = np.median(tepi, 0); salah = []
@@ -23,11 +37,11 @@ def pisah(im):
         y = np.flatnonzero(M[:, a:b].any(1)); V.append((int(a), int(y[0]), int(b), int(y[-1]) + 1))
     if len(V) != 3: return V, M, salah + [f"terbaca {len(V)} tampak, harus 3 dan tidak saling menempel"]
     t = [v[3] - v[1] for v in V]
-    if max(t) - min(t) > .01 * max(t): salah.append(f"tinggi tampak beda {100 * (max(t) - min(t)) / max(t):.1f}%, batas 1%")
-    if np.ptp([v[3] for v in V]) > .01 * max(t): salah.append("garis tanah tidak sejajar")
+    if max(t) - min(t) > .01 * max(t): salah.append(f"tinggi tampak beda {100 * (max(t) - min(t)) / max(t):.1f}%, batas 1%: " + ", ".join(f"{n} {x} px" for n, x in zip(TAMPAK, t)))
+    if np.ptp([v[3] for v in V]) > .01 * max(t): salah.append("garis tanah tidak sejajar: " + ", ".join(f"{n} {max(v[3] for v in V) - v[3]} px di atas yang terendah" for n, v in zip(TAMPAK, V)))
     def lebar(v): m = cv2.resize(M[v[1]:v[3], v[0]:v[2]], (v[2] - v[0], 400), interpolation=cv2.INTER_NEAREST); return np.where(m.any(1), m.shape[1] - m[:, ::-1].argmax(1) - m.argmax(1), 0)
     p = 100 * np.percentile(abs(lebar(V[0]) - lebar(V[2])), 95) / max(t)
-    if p > 1.5: salah.append(f"siluet depan dan belakang beda {p:.1f}% tinggi, batas 1,5%")
+    if p > 1.5: salah.append(f"siluet depan dan belakang beda {p:.1f}% tinggi, batas 1,5%" + "".join(f"\n    {x}" for x in beda(*(M[v[1]:v[3], v[0]:v[2]] for v in (V[0], V[2])))))
     return V, M, salah
 
 
