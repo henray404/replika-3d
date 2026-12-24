@@ -18,7 +18,12 @@ Karakter domain publik boleh, dengan acuan ilustrasi aslinya. Adaptasi film yang
 1. **Ukuran.** Tetapkan tinggi, lalu cek part dalam (baterai, papan, motor) muat. Part dalam dimodelkan dari datasheet, bukan dari gambar AI.
 2. **Acuan karakter**, paling banyak 3 gambar: ilustrasi asli atau konsep yang sudah disetujui user.
 3. **Prompt lembar** dari contoh di bawah, simpan sebagai `ref/prompt-lembar.txt`.
-4. **Generate satu kali**, lihat hasilnya, lalu `r3d lembar <gambar>`. Kalau ditolak, perbaiki bagian prompt yang disebut lalu ulangi. Berhenti setelah 3 gambar.
+4. **Generate satu kali**, lihat hasilnya, lalu `r3d lembar <gambar>`. Kalau ditolak, perbaiki bagian prompt yang disebut lalu ulangi. Penolakan menyebut ketinggian dan sisi yang beda; salin ke prompt.
+   Kalau tinggal satu bagian yang salah, jadikan lembar itu acuan dan minta satu perubahan saja (contoh di bawah).
+   Berhenti setelah 3 gambar. Sesudah itu ada dua pilihan:
+   - **Koreksi lokal**, kalau yang ditolak hanya satu atau dua bagian dan selisihnya paling besar 3% tinggi. Yang boleh: meregangkan, menggeser, atau menutup bagian itu di satu tampak supaya cocok dengan tampak lain.
+     Tulis sebagai skrip di `ref/`, simpan gambar aslinya, lalu `r3d lembar` lagi sampai lolos. Batas alat tidak boleh dilonggarkan. **Wajib dilaporkan:** tampak mana, ketinggian berapa, dan berapa persen yang diubah.
+   - **Berhenti dan tanya user**, kalau selisihnya lebih besar, ada di banyak bagian, atau tampaknya menggambarkan pose yang berbeda.
 5. Lanjut ke tahap 3 (bentuk). Tahap 2 (kamera) dilewati karena sudah ditulis oleh `r3d lembar`.
 
 ## Isi prompt, dan alasannya
@@ -45,6 +50,22 @@ OBJECT: <bagian, jumlah, bentuk, proporsi>. Limbs straight with a clear gap from
 SURFACE: <warna>, matte, flat even lighting, crisp edges, no shadows, no reflections.
 BACKGROUND: plain pure <white | dark grey>. Wide empty space between views; nothing touches another view or the image border.
 DO NOT: text, labels, guide lines, extra views, open panels, electronics, props, people, animals.
+```
+
+### Pose duduk
+Kaki yang menjulur ke depan sering keluar dari garis perut di tampak depan dan hilang di tampak belakang, jadi siluetnya ditolak. Ganti baris `ALIGNMENT` dan `OBJECT`:
+
+```
+ALIGNMENT: <top, eyes, shoulders, bottom of body, heels> are at identical heights in all three views. CRITICAL: the BACK outline is the exact mirrored copy of the FRONT outline: same height, same width, same contour.
+OBJECT: <ciri>. Pose: sitting upright, no seat, no vehicle. Flat bottom of the body rests on the ground line. Two legs point straight forward, parallel, close together in front of the belly. In the front view both feet are drawn completely INSIDE the belly outline, with belly visible around and below them, so the back view shows no feet. Heels and bottom of the body are on the same ground line. Both arms bulge equally in the front and back views.
+```
+
+Untuk memperbaiki satu bagian, lampirkan lembar terakhir sebagai image 1 dan pakai prompt ini saja:
+
+```
+REFERENCES: image 1 = the current turnaround sheet (authoritative for everything). Keep the whole sheet identical and make only the change below.
+CHANGE: in the <LEFT (front)> view only, <bagian> between <a>% and <b>% of the height is <too wide | too low>. <Perubahan yang diminta>.
+RESULT: the front outline equals the mirrored back outline. All three views have the same total height and stand on the same horizontal line.
 ```
 
 ## Memanggil agy

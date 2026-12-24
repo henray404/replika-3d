@@ -80,6 +80,9 @@ def gambar(f, pincang=1.):
     cv2.imwrite(f, I)
 pr = lambda: {"model": "b.stl", "ukuran": [dict(nama=n, sumbu=a, resmi=r, tanpa=[]) for n, a, r in (("lebar", "X", None), ("panjang", "Y", None), ("tinggi", "Z", 180))], "batas": {"ukuran_persen": 1.5, "p95_persen": 1.}, "foto": {}}
 gambar("l.png"); gambar("pincang.png", 1.05); assert lb.main(pr(), "pincang.png") == 1 and lb.main(pr(), "l.png") == 0
+# penolakan harus menyebut ketinggian dan sisinya: tonjolan di kiri gambar depan, setinggi 40-60%, tidak ada di belakang
+I = cv2.imread("l.png"); m = (I.min(2) < 250); y = np.flatnonzero(m[:, :500].any(1)); a0, a1 = (int(y[-1] - f * np.ptp(y)) for f in (.6, .4)); I[a0:a1, 100:250] = (60, 90, 160); cv2.imwrite("sisi.png", I); h = lb.pisah(I)[2]; print("lembar pincang:", *h); assert len(h) == 1 and "ketinggian 40-60%" in h[0] and "kiri gambar depan" in h[0] and "depan lebih lebar" in h[0]
+I = cv2.imread("pincang.png"); I[:, 500:1000] = np.roll(I[:, 500:1000], -20, 0); h = " ".join(lb.pisah(I)[2]); assert "kiri 379 px" in h and "kiri 22 px di atas yang terendah" in h, h
 # titik nol lembar: tengah kotak luar, tanah Z = 0 (bola bawah menyentuh Z = 20 sebelum digeser)
 def selisih(t):
     m = benda(t); m.apply_translation((0, -(benda(0).bounds.mean(0)[1]), -20)); m.export("b.stl"); T = json.loads(Path("titik.json").read_text()); ada = []
@@ -97,9 +100,21 @@ j = json.loads(Path("proyek.json").read_text()); T = json.loads(Path("titik.json
 Path("bentuk.py").write_text("""import numpy as np
 PARAM = {"r": ([50, 45], 20, 80), "y": ([0, -20], -60, 60), "z": ([70, 130], 0, 200)}
 def sdf(p, x, y, z): return np.minimum(*(np.sqrt(x * x + (y - b) ** 2 + (z - c) ** 2) - a for a, b, c in zip(p["r"], p["y"], p["z"])))
-"""); h = r3d("pas"); assert h.returncode == 0, h.stdout + h.stderr[-2000:]
+"""); h = h0 = r3d("pas"); assert h.returncode == 0, h.stdout + h.stderr[-2000:]
 q = json.loads(Path("param.json").read_text()); print("pas dari lembar:", q); assert np.allclose(q["r"] + q["y"] + q["z"], [60, 35, 7.5, -32.5, 60, 145], atol=.6); h = r3d("pas", "palsu"); assert h.returncode == 1 and "ujian" in h.stderr
+assert "putaran 1/3 langkah 1" in h0.stdout and "detik lagi" in h0.stdout  # kemajuan tampil
 Path("param.json").unlink()
+
+# pas: permukaan halus, ukuran sama dengan jala, batas menurut modelnya sendiri
+import pas
+Path("bentuk_uji.py").write_text("""import numpy as np
+PARAM = {"a": ([0.] * 9, -5, 5)}
+def sdf(p, x, y, z):  # bantal yang atapnya bisa bergelombang, dengan tumit tipis 0,6 mm di bawahnya
+    a = np.maximum(np.maximum(abs(x) - 20, abs(y) - 20), np.maximum(z - 40 - np.interp(y, np.linspace(-20, 20, 9), p["a"]), -z)); return np.minimum(a, np.maximum(np.maximum(abs(x + 6) - .3, abs(y - 3) - 4), np.maximum(-5 - z, z - 1)))
+""")
+rg = (np.array([0., 0, 60]), 200.); pas.siapkan("bentuk_uji.py", [], [], [("a", 0, 9, (9,))], {"m": rg}); bt = pas.kotak(np.zeros(9), "m"); rg = (bt.mean(0), 45.); pas.G["ruang"] = {"m": rg}; bt = pas.kotak(np.zeros(9), "m"); print("kotak bentuk kecil di proyek besar:", bt.round(2).tolist()); assert np.allclose(bt, [[-20, -20, -5], [20, 20, 40]], atol=.05)
+gl = lambda a: np.sqrt((pas.gelombang(lambda x, y, z: pas.G["m"].sdf({"a": np.array(a)}, x, y, z), pas.kisi(lambda x, y, z: pas.G["m"].sdf({"a": np.array(a)}, x, y, z), rg)) ** 2).sum()); r0, r1 = gl([0.] * 9), gl([0, 2, 0, 2, 0, 2, 0, 2, 0]); print(f"gelombang rata {r0:.2f}, bergelombang {r1:.2f}"); assert r1 > r0 + 5
+ps = {"model": "besar.glb", "ukuran": [dict(sumbu="Y", resmi=200), dict(sumbu="Z", resmi=50, model="kecil.glb")]}; assert [cf.skala(ps, *x) for x in (("besar.glb", 199), ("kecil.glb", 49.9), ("kecil.glb", 400), ("lain.glb", 70))] == [200, 50, 200, 70]
 
 # kamera tidak masuk akal: kamera sehat diam, sedangkan terbalik, fokus terlalu pendek, jarak terlalu jauh, dan titik sebidang dilaporkan
 f0 = dict(arah=(1, -1, .5), wh=[3000, 2000]); kubus = np.array([(x, y, z) for x in (-50, 50) for y in (-50, 50) for z in (0, 80)], float); datar = kubus * [1, 1, 0]
@@ -126,6 +141,10 @@ import ast
 U = {}; exec(compile(ast.Module([n for n in ast.parse(Path(pj.__file__).with_name("uji_coba.py").read_text(encoding="utf-8")).body if isinstance(n, ast.FunctionDef) or isinstance(n, ast.Assign) and n.targets[0].id == "WAJIB"], []), "uji_coba", "exec"), U)
 bk, tt = dict(jenis="putar", id="tutup", derajat=110, lulus={"antiGuling": True}), dict(jenis="putar", id="tutup", derajat=2)
 assert U["diam"](bk, 0, .3) and not U["diam"](bk, 0, 107) and U["lawan"]([bk, tt], bk) is tt and U["lawan"]([bk], bk) is None and U["diam"](dict(jenis="dorong"), 0, 0) and not U["diam"](dict(jenis="dorong", lulus={"geser": 5}), 0, 0)
+
+J = U["jauh"]; rd, tk = dict(jenis="engsel", induk="badan"), dict(jenis="geser", batas=[0, .7], induk="badan"); pt, dr = dict(jenis="putar", derajat=180), dict(jenis="dorong")
+assert "8.0 dari 180.0" in J(pt, rd, [0, 0, 8], 0) and not J(pt, rd, [0, -1, 171], 0) and "700.0 dari 180.0" in J(pt, rd, [0, 0, 700], 0) and not J(dict(jenis="putar", derajat=-15), rd, [0, -14.2, 0], 0)
+assert "0.10 dari 0.70 mm" in J(dr, tk, [0, 0, .1], 0) and "badan ikut terdorong 54 mm" in J(dr, tk, [0, 0, .7], 54) and not J(dr, tk, [0, 0, .7], 1) and not J(dict(dr, lulus={"geser": 60}), tk, [0, 0, .7], 54) and not J(dr, {}, None, 900)
 
 # cek_foto menolak pose terbalik: titik sebidang dari depan cocok untuk dua pose, "awal" memilih yang benar
 ck = np.r_[np.log(1500), R.from_matrix(km.putaran((0, -.75, .66))).as_rotvec(), 0, 0, 20000.]; pd = np.array([(x, y, 0) for x in (-90, 0, 90) for y in (-60, 0, 60)], float) * 20; Tt = np.c_[pd, cf.proyeksi(ck, pd, tengah)[0]]
@@ -154,6 +173,12 @@ pp = {"model": "model.glb", "batas": {"ukuran_persen": .5, "p95_persen": 1.5}, "
 def ukur(): Path("proyek.json").write_text(json.dumps(pp)); return subprocess.run([sys.executable, pj.__file__, "ukur"], capture_output=True, text=True)
 h = ukur(); assert h.returncode == 0, h.stdout + h.stderr[-2000:]
 Fp["buka"].pop("model"); h = ukur(); assert h.returncode == 1 and "buka" in h.stdout.split("BELUM LULUS")[0].splitlines()[-1], h.stdout; Fp["buka"]["model"] = "buka.glb"  # pose yang salah harus ketahuan
+# jala berlubang: tepi terbuka, lubang tembus yang jalanya tetap rapat, lembaran stiker, dan sisi terbuka yang tertutup part lain
+kt = trimesh.creation.box((100, 80, 20)).subdivide_to_size(6); tri = lambda *M: np.vstack([m.triangles for m in M]); bl = kt.copy(); bl.update_faces(~((bl.triangles_center[:, 2] > 9.9) & (np.linalg.norm(bl.triangles_center[:, :2], axis=1) < 12))); x = pj.lubang(bl, 3, tri(bl)); assert not pj.lubang(kt, 3, tri(kt)) and len(x) == 1 and 15 < x[0][0] < 40 and np.allclose(x[0][1], [0, 0, 10], atol=2)
+st = trimesh.Trimesh(*trimesh.triangles.to_kwargs(kt.triangles[kt.triangles_center[:, 2] > 9.9]).values()); tp = trimesh.creation.box((200, 200, 2)); tp.apply_translation((0, 0, 30)); assert not pj.lubang(st, 3, tri(st)) and not pj.lubang(bl, 3, tri(bl, tp)) and not pj.lubang(trimesh.Trimesh([[0, 0, 0], [9, 0, 0], [0, 9, 0]], [[0, 1, 2]]), 3, tri(tp))
+Path("bentuk.py").write_text("PARAM = {'h': (20, 5, 40)}\nimport numpy as np\ndef sdf(p, x, y, z, pose): h = 60 if pose == 'buka.glb' else p['h']; return np.maximum(np.maximum(abs(x) - 50, abs(y) - 40), abs(z - h / 2) - h / 2)\n"); Path("param.json").write_text('{"h": 20}'); h = ukur(); assert h.returncode == 0, h.stdout + h.stderr[-2000:]
+bk = [trimesh.creation.box(bounds=q) for q in (((-.05, 0, -.04), (.01, .02, .04)), ((.035, 0, -.04), (.05, .02, .04)), ((.01, 0, -.04), (.035, .02, -.02)), ((.01, 0, .02), (.035, .02, .04)))]; b0 = Path("model.glb").read_bytes(); trimesh.Scene(dict(zip("abcd", bk))).export("model.glb"); h = ukur(); assert h.returncode == 1 and "BERLUBANG: permukaan bentuk.py" in h.stdout, h.stdout + h.stderr[-2000:]
+Path("model.glb").write_bytes(b0); Path("param.json").unlink()
 Path("bentuk.py").write_text("""import trimesh
 PARAM = {"lebar": (80, 60, 130), "dalam": (95, 50, 120), "tinggi": (30, 5, 40), "buka": (45, 30, 90)}
 def jala(p, pose):
