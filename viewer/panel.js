@@ -66,10 +66,11 @@ function siapkan(mesh) { // satu bahan per mesh: sorotan pilihan, dan muka dalam
 }
 const tiap = (p, f) => p.o.traverse(x => x.isMesh && f(x));
 let antre = 0;
+const bertekstur = b => ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap'].some(k => b[k]);
 async function garisTepi() { // dicicil per part supaya panel tidak macet
   const n = ++antre, simpanan = new Map;
   for (const p of part) { const M = []; tiap(p, x => M.push(x)); for (const x of M) {
-    if (n !== antre) return; if (x.userData.tepi) continue;
+    if (n !== antre) return; if (x.userData.tepi || bertekstur(x.material)) continue; // tekstur sudah membawa garisnya sendiri
     x.geometry.computeBoundingBox(); if (Math.max(...x.geometry.boundingBox.getSize(titik)) < Math.max(...ukuran) * .05) continue; // huruf dan simbol kecil jadi ruwet kalau digarisi
     let g = simpanan.get(x.geometry); if (!g) { await new Promise(r => setTimeout(r)); simpanan.set(x.geometry, g = new T.EdgesGeometry(x.geometry, 32)) }
     const c = x.material.color, terang = .3 * c.r + .6 * c.g + .1 * c.b;

@@ -1,7 +1,7 @@
 """Tes panel dari ujung ke ujung di browser asli, dengan orca palsu. Gambar masuk ke folder argumen pertama.
 uv run --no-project --with playwright python uji.py /tmp/uji-panel
 Hanya macOS, dan butuh model stick-ps4 dan macbook-air-m5 di sebelah folder viewer. Keduanya tidak ikut repo."""
-import json, os, shutil, subprocess, sys, tempfile, time, urllib.error, urllib.request
+import base64, json, os, shutil, subprocess, sys, tempfile, time, urllib.error, urllib.request
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 SINI = Path(__file__).resolve().parent; OUT = Path(sys.argv[1]); OUT.mkdir(parents=True, exist_ok=True)
@@ -12,6 +12,15 @@ def proyek(n, asal, glb, **k):
     j = {"judul": n, "versi": versi, "persen": 100, "teks": "Selesai", "langkah": []} | k; (d / "live.json").write_text(json.dumps(j)); return d
 stik = proyek("stik", "stick-ps4", ["v11.glb"], judul="Stick gaya PS4"); (stik / ".penerima").write_text("0" * 8 + "-0000-0000-0000-" + "0" * 12)
 proyek("laptop", "macbook-air-m5", ["v3.glb"], judul="MacBook Air M5"); proyek("baru", "", [], judul="Tatakan gelas", persen=35, teks="Ukur referensi")
+def kubus(tekstur):  # dua kubus bersebelahan; yang pertama bertekstur kalau diminta
+    import struct
+    q = [(x, y, z) for x in (0, .1) for y in (0, .1) for z in (0, .1)]; t = [0, 1, 3, 0, 3, 2, 4, 6, 7, 4, 7, 5, 0, 4, 5, 0, 5, 1, 2, 3, 7, 2, 7, 6, 0, 2, 6, 0, 6, 4, 1, 5, 7, 1, 7, 3]
+    png = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="); v = [q[i] for i in t]; isi = b"".join(struct.pack("<3f", *x) for x in v) + b"".join(struct.pack("<2f", x[0] * 9, x[1] * 9) for x in v) + png + b"\0" * (-len(png) % 4)
+    j = {"asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": [0, 1]}], "nodes": [{"name": "Kulit", "mesh": 0}, {"name": "Polos", "mesh": 1, "translation": [.15, 0, 0]}], "buffers": [{"byteLength": len(isi)}], "bufferViews": [{"buffer": 0, "byteOffset": 0, "byteLength": 432}, {"buffer": 0, "byteOffset": 432, "byteLength": 288}, {"buffer": 0, "byteOffset": 720, "byteLength": len(png)}],
+         "accessors": [{"bufferView": 0, "componentType": 5126, "count": 36, "type": "VEC3", "min": [0, 0, 0], "max": [.1, .1, .1]}, {"bufferView": 1, "componentType": 5126, "count": 36, "type": "VEC2"}], "images": [{"bufferView": 2, "mimeType": "image/png"}], "textures": [{"source": 0}], "materials": [{"pbrMetallicRoughness": {"baseColorTexture": {"index": 0}} if tekstur else {}}, {}],
+         "meshes": [{"primitives": [{"attributes": {"POSITION": 0, "TEXCOORD_0": 1}, "material": i}]} for i in (0, 1)]}
+    b = json.dumps(j).encode(); b += b" " * (-len(b) % 4); return struct.pack("<4sII", b"glTF", 2, 28 + len(b) + len(isi)) + struct.pack("<I4s", len(b), b"JSON") + b + struct.pack("<I4s", len(isi), b"BIN\0") + isi
+(proyek("tekstur", "", [], versi=["v1"], judul="Kubus") / "versi/v1.glb").write_bytes(kubus(True))
 palsu = AK / "orca"; palsu.write_text(f'#!/bin/sh\nprintf "%s\\n" "$@" > "{AK}/terkirim"\nenv | grep -c ^ORCA_ >> "{AK}/terkirim"\nexit 0\n'); palsu.chmod(0o755)
 srv = subprocess.Popen([sys.executable, str(SINI / "server.py")], env=os.environ | {"PANEL_AKAR": str(AK), "PANEL_PORT": str(PORT), "ORCA_CLI_COMMAND": str(palsu)}); time.sleep(.7)
 def pos(isi, **h):
@@ -51,6 +60,8 @@ try:
         g.keyboard.press("Escape"); g.click("[data-buka=potong]"); g.locator("#potong").fill("0.42"); g.evaluate("document.querySelector('[data-a=\"1,0,0\"]').click()"); g.wait_for_timeout(300); g.screenshot(path=OUT / "9-potong.png"); g.locator("#potong").fill("0"); g.evaluate("document.getElementById('awal').click()")
         g.click("[data-buka=urai]"); g.locator("#urai").fill("0.6"); g.wait_for_timeout(200); g.evaluate("document.getElementById('awal').click()"); g.wait_for_timeout(300); g.screenshot(path=OUT / "10-urai.png"); g.locator("#urai").fill("0")
         g.click("[data-buka=bagian]"); g.wait_for_timeout(200); g.screenshot(path=OUT / "11-part.png"); g.click("[data-buka=pandang]"); g.click("#simpan"); g.evaluate("document.querySelector('[data-a=\"0,1,0\"]').click()"); g.wait_for_timeout(700); lulus("kubus ke atas", g.evaluate("uji.cam.position.y") > 2.5); g.screenshot(path=OUT / "12-atas.png")
+        k = lembar("tekstur"); k.wait_for_function("window.uji&&uji.part().length>1"); k.wait_for_timeout(2000); k.screenshot(path=OUT / "12-tekstur.png")
+        lulus("garis tepi hanya di mesh tanpa tekstur", k.evaluate("Object.fromEntries(uji.part().map(p=>{let n=0;p.o.traverse(x=>n+=!!x.isLineSegments);return[p.nama,n]}))") == {"Kulit": 0, "Polos": 1})
         d = lembar("laptop", 1100, 760, "dark"); d.wait_for_function("window.uji&&uji.part().length>0"); d.wait_for_timeout(4000); d.screenshot(path=OUT / "13-laptop.png")
         k = lembar("stik", 360, 640); k.wait_for_function("window.uji&&uji.part().length>0"); k.wait_for_timeout(2500); k.screenshot(path=OUT / "14-sempit.png")
         lulus("halaman sempit tidak meluber", k.evaluate("document.documentElement.scrollWidth<=innerWidth")); lulus(f"tanpa galat di konsol {salah[:3]}", not salah); b.close()
