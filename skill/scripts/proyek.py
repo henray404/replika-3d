@@ -12,6 +12,8 @@ r3d lihat [--zebra] [az,el[,zoom]...] [model]   render cepat dari sudut bebas ->
 r3d warna [foto...]              render kecil dengan bahan dan cahaya "akhir" -> render/warna.jpg, dan beda warna di daerah "warna"
 r3d akhir [foto...]              render akhir di latar belakang -> render/akhir_*.png, preview.png, render/akhir.log
 r3d coba                         jalankan semua percobaan coba.json di panel, Chrome terpisah tanpa jendela -> render/coba/
+r3d makhluk <skrip.py> [...]     jalankan skrip proyek dengan alat makhluk (from makhluk import kulit, organ, foto, panggang); lihat makhluk.md
+r3d potret [nama,...] [persen] [sampel] [adegan.json]   render makhluk dari adegan.json -> render/p_<nama>.png, dan render/sanding.jpg kalau fotonya punya "acuan"
 r3d tahap <nama>|selesai         referensi, kamera, bentuk, detail, akhir; "selesai" menutup dan merangkum waktu.jsonl"""
 import contextlib, json, os, shutil, subprocess, sys, time, urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -22,7 +24,7 @@ from sistem import blender, kunci, KUNCI_GPU, LEPAS, SAYA
 
 SINI = Path(__file__).resolve().parent
 TAHAP = ["referensi", "kamera", "bentuk", "detail", "akhir"]
-OTOMATIS = {"unduh": "referensi", "kamera": "kamera", "lembar": "kamera", "pas": "bentuk", "ukur": "bentuk", "akhir": "akhir"}  # tahap hanya maju
+OTOMATIS = {"unduh": "referensi", "kamera": "kamera", "lembar": "kamera", "pas": "bentuk", "ukur": "bentuk", "akhir": "akhir", "makhluk": "bentuk"}  # tahap hanya maju
 WAKTU = Path("waktu.jsonl")
 ANTRE = []  # detik menunggu GPU, dicatat terpisah dari kerja alat
 
@@ -232,6 +234,11 @@ def gpu(batas):
         ANTRE.append(round(time.time() - t, 1)); yield ANTRE[-1]
 
 
+def jalankan_blender(skrip, j):
+    r = subprocess.run([blender(), "--background", "--factory-startup", "--python-exit-code", "1", "--python", str(SINI / skrip), "--", str(Path(j).resolve())], capture_output=True, text=True, errors="replace")
+    if r.returncode: sys.exit("Blender gagal:\n" + (r.stdout + r.stderr)[-2500:])
+
+
 def jalankan(M, mode, lebar, awalan, tunggu):
     """M = {file model: {nama: kamera dan file keluaran}}"""
     j = Path(f"render/.{awalan}.json")
@@ -239,8 +246,7 @@ def jalankan(M, mode, lebar, awalan, tunggu):
         t = time.time()
         for f, F in M.items():  # satu Blender per pose, bergantian
             j.write_text(json.dumps(dict(model=str(Path(f).resolve()), mode=mode, lebar=lebar, foto=F)))
-            r = subprocess.run([blender(), "--background", "--factory-startup", "--python-exit-code", "1", "--python", str(SINI / "render.py"), "--", str(j.resolve())], capture_output=True, text=True, errors="replace")
-            if r.returncode: sys.exit("Blender gagal:\n" + (r.stdout + r.stderr)[-2500:])
+            jalankan_blender("render.py", j)
     print(f"render {sum(map(len, M.values()))} gambar {time.time() - t:.1f} detik, menunggu GPU {w} detik", flush=True)
 
 
@@ -282,6 +288,34 @@ def warna(pr, foto):
     cv2.imwrite("render/warna.jpg", np.vstack(I), [1, 90]); print("render/warna.jpg. Angka terang ikut dipengaruhi cahaya foto; pakai rona dan perbandingan antarbahan")
 
 
+# ---------- makhluk ----------
+PAKET_MAKHLUK = ["numpy", "scipy", "scikit-image", "pillow", "trimesh", "networkx", "xatlas", "fast-simplification"]
+
+
+def makhluk(a):
+    if not a or not Path(a[0]).is_file(): sys.exit("pakai: r3d makhluk <skrip.py> [argumen]. Cara menulis skripnya ada di makhluk.md")
+    e = os.environ | {"PYTHONPATH": str(SINI), "PYTHONUTF8": "1"}; uv = ["uv", "run", "-q", "--no-project"]
+    r = subprocess.run([*uv, "--with", "pyflakes", "python", "-m", "pyflakes", a[0]], env=e, capture_output=True, text=True, errors="replace")
+    if x := [b for b in r.stdout.splitlines() if "undefined name" in b or "syntax" in b.lower()]: sys.exit("\n".join(x))  # salah ketik ketahuan sekarang, sebelum jala dihitung bermenit-menit
+    return subprocess.run([*uv, *(x for p in PAKET_MAKHLUK for x in ("--with", p)), "python", *a], env=e).returncode
+
+
+def potret(a):
+    f = next((x for x in a if x.endswith(".json")), "render/adegan.json"); a = [x for x in a if x != f]; ang = [int(x) for x in a if x.isdigit()]; pilih = [n for x in a if not x.isdigit() for n in x.split(",")]
+    if not Path(f).is_file(): sys.exit(f"{f} tidak ada. Tulis dulu dengan makhluk.foto.adegan()")
+    J = json.loads(Path(f).read_text(encoding="utf-8")); F = J["foto"]
+    if x := [n for n in pilih if n not in F]: sys.exit(f"tidak ada di {f}: {x}. Yang ada: {list(F)}")
+    Path("render").mkdir(exist_ok=True); J["foto"] = {n: dict(F[n], keluar=str(Path(f"render/p_{n}.png").resolve())) for n in pilih or F}; J["persen"], J["sampel"] = (ang + [40, 48][len(ang):])[:2]; j = Path("render/.potret.json"); j.write_text(json.dumps(J), encoding="utf-8")
+    with gpu(600) as w: t = time.time(); jalankan_blender("makhluk/adegan.py", j)
+    print(f"render/p_*.png: {', '.join(J['foto'])}, {time.time() - t:.0f} detik, menunggu GPU {w} detik"); I = []
+    for n, k in J["foto"].items():
+        if not k.get("acuan"): continue
+        r, q = cv2.imread(k["keluar"]), cv2.imread(k["acuan"])
+        if q is None: sys.exit(f"foto acuan tidak terbaca: {k['acuan']}")
+        h = 900 * r.shape[0] // r.shape[1]; I.append(np.hstack([kotak(r, 900, h, n), kotak(q, 900, h, Path(k["acuan"]).name)]))
+    if I: cv2.imwrite("render/sanding.jpg", np.vstack(I), [1, 90]); print("render/sanding.jpg")
+
+
 def akhir(pr, foto):
     foto, _ = render(pr, foto, "akhir", 1600, "akhir", 600); shutil.copy(f"render/akhir_{foto[0]}.png", "preview.png"); print("SELESAI", jam(time.time()), flush=True)
 
@@ -296,7 +330,7 @@ def baru(folder, judul="", mode="hemat"):
 
 
 def main(a):
-    if not a or a[0] not in ("baru", "unduh", "kisi", "jiplak", "kamera", "lembar", "ukur", "pas", "cek", "lihat", "warna", "akhir", "akhir-kerja", "coba", "tahap"): sys.exit(__doc__)
+    if not a or a[0] not in ("baru", "unduh", "kisi", "jiplak", "kamera", "lembar", "ukur", "pas", "cek", "lihat", "warna", "akhir", "akhir-kerja", "coba", "tahap", "makhluk", "potret"): sys.exit(__doc__)
     p, a = a[0], a[1:]
     if p == "baru": return baru(*a)
     if p == "tahap": return tahap(*a)
@@ -314,6 +348,8 @@ def main(a):
             for f in {x["file"] for x in pr["foto"].values()} | set(a[:1] if p == "kisi" else []): f in lama or ratakan(f)
         if p == "kamera": import kamera; kode = kamera.main(pr)
         elif p == "pas": import pas; kode = pas.main(pr, a)
+        elif p == "makhluk": kode = makhluk(a)
+        elif p == "potret": kode = potret(a)
         elif p == "lembar": import lembar; kode = lembar.main(pr, *a)
         else: kode = {"unduh": lambda: unduh(pr), "kisi": lambda: kisi(*a), "jiplak": lambda: jiplak(pr, *a), "coba": lambda: subprocess.run(["uv", "run", "-q", "--no-project", "--with", "playwright", "python", str(SINI / "uji_coba.py")]).returncode, "ukur": lambda: ukur(pr), "cek": lambda: cek(pr, [x for x in a if x != "--zebra"], "--zebra" in a), "lihat": lambda: lihat(pr, a), "warna": lambda: warna(pr, a), "akhir-kerja": lambda: akhir(pr, a)}[p]()
     finally: catat(alat=p.split("-")[0], mulai=jam(t), selesai=jam(time.time()), detik=round(time.time() - t, 1), antre_gpu=sum(ANTRE), t=round(t, 1), kode=int(bool(kode)))

@@ -190,4 +190,27 @@ Fp["bawah"]["warna"] = {"abu": [280, 280, 320, 320]}; pj.warna(pp, ["buka", "baw
 assert g[220:260, 220:260].mean() > 40, "render dari bawah lantai gelap"; assert abs(g[220:260, 220:260].mean() - g[:20, :20].mean()) > 5, "benda tidak terlihat dari bawah"
 # jiplakan kasar yang meleset sampai 6 px harus menempel ke tepi
 sq = np.array(Fp["bawah"]["garis"]["tepi"], float); Fp["bawah"]["kasar"] = {"sisi": [[200, 214], [300, 204], [400, 215]]}; im = np.full((600, 600, 3), 210, np.uint8); im[210:] = 40; cv2.imwrite("ref/bawah.png", im); pj.jiplak(pp, "bawah", 15); assert abs(np.array(Fp["bawah"]["garis"]["sisi"])[:, 1] - 209.5).max() < 1.2
+# makhluk: contoh kepala kadal di jala kasar, dua elemen, model panel, lalu satu render sangat kecil dengan lingkungan buatan
+mk = d / "mk"; mk.mkdir(); os.chdir(mk); Path("proyek.json").write_text('{"foto": {}}'); kd = str(Path(pj.__file__).parents[1] / "contoh/kepala-kadal/kepala.py"); lt = np.full((64, 128, 3), .6, np.float32); lt[32:] = .15; cv2.imwrite("langit.hdr", lt); cv2.imwrite("acuan.png", np.full((60, 80, 3), 90, np.uint8))
+h = r3d("makhluk", kd, "langit.hdr", "es", "kasar"); assert h.returncode == 0, h.stdout + h.stderr[-2000:]; es = dict(np.load("bagian/kulit.npz")); h = r3d("makhluk", kd, "langit.hdr", "api", "kasar", "panel"); assert h.returncode == 0, h.stdout + h.stderr[-2000:]; api = dict(np.load("bagian/kulit.npz"))
+assert es["embun"].max() > .5 and es["suhu"].max() == 0 and api["suhu"].max() > .5 and .001 < (api["suhu"] > .1).mean() < .25 and "embun" not in api and len(es["v"]) == len(api["v"])
+bh = Path("model.glb").read_bytes(); bh = json.loads(bh[20:20 + int.from_bytes(bh[12:16], "little")]); m = next(x for x in bh["materials"] if x["name"] == "kulit"); assert {"normalTexture", "emissiveTexture", "occlusionTexture"} <= set(m) and {x["name"] for x in bh["nodes"]} >= {"Kulit", "Mata"}
+Path("alat.py").write_text("""import numpy as np
+from makhluk import foto as F, kulit as K, organ as O, panggang as G
+bola = lambda P: np.linalg.norm(P, axis=1) - 10; v, t = K.jala_kasar(bola, [-12] * 3, [12] * 3, 1.); n = K.normal(v, t); assert abs(np.linalg.norm(v, axis=1) - 10).max() < .02 and (n * v).sum(1).min() > 0
+k = F.kamera((60, 0, 0), (0, 0, 0), ukuran=(400, 300)); v2, t2 = K.rapatkan(v, t, F.rapat([k], 4, kasar=5., permukaan=(v, n))); dk = v2[t2].mean(1)[:, 0]; assert (dk > 5).sum() > 4 * (dk < -5).sum()  # rapat hanya di sisi yang menghadap kamera
+e = np.sort(t2[:, [0, 1, 1, 2, 2, 0]].reshape(-1, 2), 1); assert (np.unique(e, axis=0, return_counts=True)[1] == 2).all()  # tetap tertutup
+uk = lambda P: np.full(len(P), 1.5); P, S = K.sebar(v, t, uk); P = K.tertibkan(P, S, v, n); assert K.periksa_sisik(S, 100) and not K.periksa_sisik(S, 20)
+H, A = K.tumbuhkan(v2, K.normal(v2, t2), K.Sisik(P, S, np.tile([0., 0, 1], (len(P), 1))), uk); w, r = K.cat(v2, K.normal(v2, t2), A, dict(gelap="#222222", tengah="#555555", terang="#999999", perut="#aaaaaa", alur="#111111", aus="#bbbbbb")); w2, r2, x = K.elemen(None, v2, None, A, w, r); assert w2 is w and r2 is r and not x["suhu"].any() and H.max() < .8
+g = np.c_[np.linspace(0, 60, 30), np.zeros((30, 2))]; gv, gt, _ = O.deret_gigi(g, (0, 0, 1), (0, -1, 0), 16, 20, 100, benih=1); q = [np.ptp(x[:, 2]) for x in np.split(gv, len(gv) // (28 * 44 + 2))]; print("tinggi gigi:", *(f"{x:.1f}" for x in q)); assert max(q) < 9 and min(q) < .5 * max(q) and np.std(q) > .8  # permintaan 20 mm dibatasi 7% kepala, dan tidak seragam
+for f in (O.cakar([(0, 0, 0), (0, 5, 3), (0, 10, 0)], [2, 1.6]), O.tanduk([(0, 0, 0), (0, 5, 3), (0, 10, 5)], [2, 1.5]), O.pecahan((0, 0, 0), (0, 0, 10), 2, elemen="api"), O.gigi([(0, 0, 0), (0, 1, 3), (0, 2, 6)], 1)):
+    a, b, c = f; e = np.sort(b[:, [0, 1, 1, 2, 2, 0]].reshape(-1, 2), 1); assert (np.unique(e, axis=0, return_counts=True)[1] == 2).all() and {"warna", "kasar"} <= set(c) and all(len(z) == len(a) and np.isfinite(z).all() for z in c.values())
+b = O.pecahan((0, 0, 0), (0, 0, 10), 2)[2]["beku"]; print(f"es: {b.mean():.0%} buram"); assert b.mean() < .3 and len(O.isi_es((0, 0, 0), (0, 0, 10), 2)[3]) == 30
+s = O.selaput([(0, 0, 0), (0, 0, 40)], [(0, 0, 0), (30, 0, 30)], 60, 50)[2]["tembus"]; assert s.mean(1).std() > .3 * s.mean()  # tidak rata
+try: K.elemen("listrik", v2, None, A, w, r); raise SystemExit("elemen salah harus ditolak")
+except ValueError: pass
+"""); h = r3d("makhluk", "alat.py"); print(h.stdout.strip()); assert h.returncode == 0, h.stderr[-2000:]
+Path("salah.py").write_text("a = tidak_ada\n"); h = r3d("makhluk", "salah.py"); assert h.returncode == 1 and "undefined name" in h.stderr
+j = json.loads(Path("render/adegan.json").read_text()); j["foto"]["samping"]["acuan"] = "acuan.png"; Path("render/adegan.json").write_text(json.dumps(j)); h = r3d("potret", "samping", "12", "6"); assert h.returncode == 0, h.stdout + h.stderr[-2000:]
+g = cv2.imread("render/p_samping.png").astype(float); assert g.shape == (144, 192, 3) and g[60:90, 60:120].std() > 5 and cv2.imread("render/sanding.jpg").shape[1] == 1800
 print("lulus")
