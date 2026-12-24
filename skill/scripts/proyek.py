@@ -15,18 +15,17 @@ r3d coba                         jalankan semua percobaan coba.json di panel, Ch
 r3d makhluk <skrip.py> [...]     jalankan skrip proyek dengan alat makhluk (from makhluk import kulit, organ, foto, panggang); lihat makhluk.md
 r3d potret [nama,...] [persen] [sampel] [adegan.json]   render makhluk dari adegan.json -> render/p_<nama>.png, dan render/sanding.jpg kalau fotonya punya "acuan"
 r3d tahap <nama>|selesai         referensi, kamera, bentuk, detail, akhir; "selesai" menutup dan merangkum waktu.jsonl"""
-import contextlib, json, os, shutil, subprocess, sys, time, urllib.request
+import json, os, shutil, subprocess, sys, time, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import cv2
 import numpy as np
-from sistem import blender, kunci, KUNCI_GPU, LEPAS, SAYA
+from sistem import ANTRE, blender, gpu, LEPAS, SAYA
 
 SINI = Path(__file__).resolve().parent
 TAHAP = ["referensi", "kamera", "bentuk", "detail", "akhir"]
 OTOMATIS = {"unduh": "referensi", "kamera": "kamera", "lembar": "kamera", "pas": "bentuk", "ukur": "bentuk", "akhir": "akhir", "makhluk": "bentuk"}  # tahap hanya maju
 WAKTU = Path("waktu.jsonl")
-ANTRE = []  # detik menunggu GPU, dicatat terpisah dari kerja alat
 
 
 # ---------- catatan waktu ----------
@@ -187,6 +186,19 @@ def bolong(M, pr, model, kecil, satu):
     d = cKDTree(trimesh.sample.sample_surface(m, 200000, seed=0)[0]).query(X)[0]; return (float(d.max()), X[d.argmax()]) if d.max() > 2.5 * kecil else None
 
 
+def lembar_utuh(pr, T):
+    """Titik lembar yang dibuang atau digeser, dan batas yang dilonggarkan, selalu dicetak. Tanpa penjelasan di "alasan" pada proyek.json: gagal."""
+    f = Path("ref/garis-lembar.json"); gagal = []
+    if not f.exists(): return gagal  # lembar dibaca sebelum pemeriksaan ini ada
+    A = json.loads(f.read_text()); alasan = pr.get("alasan", {}); titik = lambda G: {tuple(p) for g in G.values() for p in g}; X = {}
+    for n, G in A["garis"].items():
+        a = titik(G); h = len(a - titik(T.get(n, {}).get("garis", {})))
+        if h: X[n] = f"{h} dari {len(a)} titik lembar dibuang atau digeser ({h / len(a):.1%})"
+    if pr["batas"]["p95_persen"] > A["p95_persen"]: X["batas"] = f"p95_persen {pr['batas']['p95_persen']}, dari lembar {A['p95_persen']}"
+    for n, x in X.items(): print(f"LEMBAR DIUBAH, wajib dilaporkan ke user: {n}: {x}. " + (f"Alasan: {alasan[n]}" if alasan.get(n) else f'BELUM LULUS: tulis "alasan": {{"{n}": "..."}} di proyek.json')); gagal += [] if alasan.get(n) else [f"lembar {n}"]
+    return gagal
+
+
 def ukur(pr):
     import cek_foto, trimesh
     B = {}; gagal = []; H = {"ukuran": {}, "foto": {}}; R = [u["resmi"] for u in pr["ukuran"] if u["resmi"]]
@@ -203,6 +215,7 @@ def ukur(pr):
     T = json.loads(Path("titik.json").read_text()); D = Path("render/cek"); D.mkdir(parents=True, exist_ok=True); M = {n: pr["foto"].get(n, {}).get("model", pr["model"]) for n in T}; stl = {}
     for i, f in enumerate(dict.fromkeys(M.values())): stl[f] = str(D / f"model{i or ''}.stl"); trimesh.util.concatenate(list(bagian(f).values())).export(stl[f])
     if x := [n for n, f in pr["foto"].items() if f.get("garis") and f["garis"] != T.get(n, {}).get("garis")]: print("PERINGATAN: garis di proyek.json berubah sesudah kamera, jalankan r3d kamera lagi:", ", ".join(x))
+    if pr.get("asal") == "desain": gagal += lembar_utuh(pr, T)
     cek_foto.main("titik.json", None, str(D), {n: stl[f] for n, f in M.items()}); lim = {f: cek_foto.skala(pr, f, max(np.ptp(np.vstack([q.vertices for q in bagian(f).values()]), 0))) * pr["batas"]["p95_persen"] / 100 for f in stl}; print("\nbatas p95 per bagian " + (f"{x[0]:.1f} mm" if len(x := list(dict.fromkeys(round(v, 1) for v in lim.values()))) == 1 else ", ".join(f"{f} {v:.2f} mm" for f, v in lim.items())))
     for f in stl:
         S = np.vstack([q.triangles for q in bagian(f).values()])
@@ -221,19 +234,6 @@ def ukur(pr):
 
 
 # ---------- render ----------
-@contextlib.contextmanager
-def gpu(batas):
-    """Render mengantre: menunggu r3d lain, lalu Blender latar belakang lain paling lama `batas` detik."""
-    t = time.time()
-    with open(KUNCI_GPU, "a") as k:
-        if not kunci(k, False): print("menunggu render r3d lain", flush=True); kunci(k)
-        sibuk = lambda: os.name == "posix" and any(c.split(" ")[0].lower().endswith("blender") and (" -b" in c or " --background" in c) for c in subprocess.run(["ps", "-axo", "args="], capture_output=True, text=True).stdout.splitlines())
-        while sibuk():
-            if time.time() - t > batas: print("PERINGATAN: Blender lain masih jalan, render ini bisa lambat", flush=True); break
-            time.sleep(2)
-        ANTRE.append(round(time.time() - t, 1)); yield ANTRE[-1]
-
-
 def jalankan_blender(skrip, j):
     r = subprocess.run([blender(), "--background", "--factory-startup", "--python-exit-code", "1", "--python", str(SINI / skrip), "--", str(Path(j).resolve())], capture_output=True, text=True, errors="replace")
     if r.returncode: sys.exit("Blender gagal:\n" + (r.stdout + r.stderr)[-2500:])
@@ -308,11 +308,11 @@ def potret(a):
     Path("render").mkdir(exist_ok=True); J["foto"] = {n: dict(F[n], keluar=str(Path(f"render/p_{n}.png").resolve())) for n in pilih or F}; J["persen"], J["sampel"] = (ang + [40, 48][len(ang):])[:2]; j = Path("render/.potret.json"); j.write_text(json.dumps(J), encoding="utf-8")
     with gpu(600) as w: t = time.time(); jalankan_blender("makhluk/adegan.py", j)
     print(f"render/p_*.png: {', '.join(J['foto'])}, {time.time() - t:.0f} detik, menunggu GPU {w} detik"); I = []
-    for n, k in J["foto"].items():
-        if not k.get("acuan"): continue
-        r, q = cv2.imread(k["keluar"]), cv2.imread(k["acuan"])
+    for n, k in F.items():  # semua foto yang pernah dirender, supaya satu foto tidak menimpa sandingan yang lain
+        if not k.get("acuan") or not Path(f"render/p_{n}.png").is_file(): continue
+        r, q = cv2.imread(f"render/p_{n}.png"), cv2.imread(k["acuan"])
         if q is None: sys.exit(f"foto acuan tidak terbaca: {k['acuan']}")
-        h = 900 * r.shape[0] // r.shape[1]; I.append(np.hstack([kotak(r, 900, h, n), kotak(q, 900, h, Path(k["acuan"]).name)]))
+        h = 900 * r.shape[0] // r.shape[1]; I.append(np.hstack([kotak(r, 900, h, n if n in J["foto"] else n + " (render lama)"), kotak(q, 900, h, Path(k["acuan"]).name)]))
     if I: cv2.imwrite("render/sanding.jpg", np.vstack(I), [1, 90]); print("render/sanding.jpg")
 
 

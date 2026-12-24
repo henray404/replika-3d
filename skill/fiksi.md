@@ -20,6 +20,7 @@ Karakter domain publik boleh, dengan acuan ilustrasi aslinya. Adaptasi film yang
 3. **Prompt lembar** dari contoh di bawah, simpan sebagai `ref/prompt-lembar.txt`.
 4. **Generate satu kali**, lihat hasilnya, lalu `r3d lembar <gambar>`. Kalau ditolak, perbaiki bagian prompt yang disebut lalu ulangi. Penolakan menyebut ketinggian dan sisi yang beda; salin ke prompt.
    Kalau tinggal satu bagian yang salah, jadikan lembar itu acuan dan minta satu perubahan saja (contoh di bawah).
+   Kalau proporsi atau posenya yang salah, tulis prompt baru tanpa melampirkan lembar itu. Lembar yang salah sebagai acuan membuat proporsinya ikut terkunci.
    Berhenti setelah 3 gambar. Sesudah itu ada dua pilihan:
    - **Koreksi lokal**, kalau yang ditolak hanya satu atau dua bagian dan selisihnya paling besar 3% tinggi. Yang boleh: meregangkan, menggeser, atau menutup bagian itu di satu tampak supaya cocok dengan tampak lain.
      Tulis sebagai skrip di `ref/`, simpan gambar aslinya, lalu `r3d lembar` lagi sampai lolos. Batas alat tidak boleh dilonggarkan. **Wajib dilaporkan:** tampak mana, ketinggian berapa, dan berapa persen yang diubah.
@@ -60,7 +61,7 @@ ALIGNMENT: <top, eyes, shoulders, bottom of body, heels> are at identical height
 OBJECT: <ciri>. Pose: sitting upright, no seat, no vehicle. Flat bottom of the body rests on the ground line. Two legs point straight forward, parallel, close together in front of the belly. In the front view both feet are drawn completely INSIDE the belly outline, with belly visible around and below them, so the back view shows no feet. Heels and bottom of the body are on the same ground line. Both arms bulge equally in the front and back views.
 ```
 
-Untuk memperbaiki satu bagian, lampirkan lembar terakhir sebagai image 1 dan pakai prompt ini saja:
+Untuk memperbaiki satu bagian pada lembar yang proporsinya sudah benar, lampirkan lembar terakhir sebagai image 1 dan pakai prompt ini saja:
 
 ```
 REFERENCES: image 1 = the current turnaround sheet (authoritative for everything). Keep the whole sheet identical and make only the change below.

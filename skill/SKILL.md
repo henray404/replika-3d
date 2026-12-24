@@ -29,11 +29,27 @@ Tanyakan juga ke dirimu: apakah ini **makhluk atau permukaan organik yang harus 
 ## Pilih mode
 | Mode | Kapan | Cara kerja |
 |---|---|---|
-| **Hemat** (bawaan) | User tidak menyebut mode, atau minta "hemat" | Kerjakan sendiri berurutan. Jangan panggil subagent |
+| **Hemat** (bawaan) | User tidak menyebut mode, atau minta "hemat" | Kerjakan sendiri berurutan. Jangan panggil subagent, kecuali draf Astra di bawah |
 | **Cepat** | User minta "cepat" atau "pakai subagent" | Baca `subagent.md`, lalu bagi kerja ke paling banyak 3 subagent |
 
 Tulis pilihannya saat `r3d baru` (tersimpan di `mode` pada `proyek.json`) dan sebutkan ke user di awal. Kalau alat subagent tidak tersedia, bilang ke user, lalu pakai hemat.
 Syarat lulus di kedua mode sama.
+
+## Draf atau hasil akhir
+Pembagiannya: draf cepat oleh `gpt-6.3-astra` (effort medium, lewat Codex), hasil akhir oleh Claude. Dasarnya hanya satu percobaan naga per model: Astra 36 menit dan 28 ribu token keluaran, Claude Opus 5.6 68 menit dan 105 ribu token, dengan muka dan pangkal sayap Astra lebih lemah. Itu belum membuktikan hal yang sama untuk benda lain.
+- **Pakai draf** kalau user minta draf atau desainnya belum pasti. Kalau desainnya sudah jelas, langsung hasil akhir, supaya tidak membayar dua kali.
+- **Isi draf:** lembar desain, bentuk polos, kepala, satu render badan, dan satu render muka. Tanpa lima foto penuh, panggang tekstur, atau `coba.json`. Tunjukkan ke user, minta pilihannya, lalu berhenti.
+- **Yang dilanjutkan Claude:** lembar, foto acuan, kamera, dan bentuk yang cocok. Muka, pangkal sayap, dan bahan diperiksa ulang dari awal, walaupun drafnya menulis lulus.
+
+```bash
+# di Orca
+orca orchestration worker-start --agent codex --model gpt-6.3-astra --effort medium --worktree current --spec '<permintaan>'
+# di luar Orca, dari folder proyek; tanpa "< /dev/null" ia menggantung, tanpa izin tulis dan jaringan r3d ditolak
+codex exec -m gpt-6.3-astra -c model_reasoning_effort=medium --skip-git-repo-check -s workspace-write -c sandbox_workspace_write.network_access=true --add-dir "$(uv cache dir)" '<permintaan>' < /dev/null
+```
+
+Di permintaannya tulis folder proyek, isi draf di atas, dan "kamu pembuat drafnya, jangan memanggil agen lain". Agen yang sudah berjalan sebagai Astra, atau yang diminta membuat draf, mengerjakannya sendiri dan tidak memanggil Astra lagi.
+Kalau Codex atau model itu tidak tersedia, agen yang sedang jalan mengerjakan semuanya sendiri.
 
 ## Pilih cara
 | Benda | Cara |

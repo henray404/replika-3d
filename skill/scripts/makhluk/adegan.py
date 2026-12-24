@@ -1,9 +1,9 @@
 """Dijalankan Blender lewat "r3d potret": adegan Cycles dari adegan.json buatan foto.adegan(). 1 unit = 10 mm, jalur berkas relatif terhadap folder proyek.
 Bahan dan atribut titik yang dibacanya:
-kulit    warna, kasar, basah, sss, bening, suhu (0..1, retakan membara), arang      par: sss_mm, sss_warna, pori, butir, lapis, bara (kuat cahaya), skala
+kulit    warna, kasar, basah, sss, bening, suhu (0..1, retakan membara), arang      par: sss_mm, sss_warna, pori, butir, lapis, bara (kuat cahaya), dingin (retakan biru), skala
 es       beku                     par: warna, serap, rapat, beku, noda
 selaput  warna, tembus, kasar     par: tembus
-tanah    warna, kasar, suhu       par: bara          salju    warna     par: butir
+tanah    warna, kasar, suhu       par: bara, dingin  salju    warna     par: butir
 mata     uv                       par: tekstur (png), pendar          kornea, retak, polos: tanpa atribut"""
 import json, math, sys
 from pathlib import Path
@@ -34,9 +34,10 @@ class N:
     def bump(s, h, kuat, jarak, n=None): return s("ShaderNodeBump", {"Height": h, "Strength": kuat, "Distance": jarak} | ({"Normal": n} if n else {})).outputs[0]
     def pbr(s, **k): return s("ShaderNodeBsdfPrincipled", {a.replace("_", " "): b for a, b in k.items()})
     def gabung(s, f, a, b): return s("ShaderNodeMixShader", {0: f, 1: a, 2: b})
-    def bara(s, suhu, kuat):
-        """Warna dan kuat pijar dari suhu 0..1: merah tua, jingga, kuning. Sela yang lebih dingin tetap gelap."""
-        q = s("ShaderNodeValToRGB", {0: suhu}); e = q.color_ramp.elements; e[0].color = (.10, .002, 0, 1); e[1].position = .95; e[1].color = (1., .50, .10, 1); e.new(.35).color = (.75, .035, .003, 1); e.new(.65).color = (1., .16, .012, 1)
+    def bara(s, suhu, kuat, dingin=False):
+        """Warna dan kuat pijar dari suhu 0..1: merah tua, jingga, kuning; dingin: biru tua, biru, putih kebiruan. Sela yang lebih dingin tetap gelap."""
+        q = s("ShaderNodeValToRGB", {0: suhu}); e = q.color_ramp.elements; W = ((.001, .01, .06), (.004, .07, .42), (.03, .32, .95), (.50, .85, 1.)) if dingin else ((.10, .002, 0), (.75, .035, .003), (1., .16, .012), (1., .50, .10))
+        e[0].color = (*W[0], 1); e[1].position = .95; e[1].color = (*W[3], 1); e.new(.35).color = (*W[1], 1); e.new(.65).color = (*W[2], 1)
         return dict(Emission_Color=q.outputs[0], Emission_Strength=s.kali(s.hit("POWER", suhu, 1.7), kuat))
     def jadi(s, q): s.isi(s.k, "Surface", q); return s.m
 
@@ -46,7 +47,7 @@ def kulit(p):
     nm = n.bump(n.derau(95 * z, 5, .62), n.kali(kering, p.get("pori", .5)), .012 / z); nm = n.bump(n.sel(60. * z), n.kali(kering, p.get("butir", .22)), .010 / z, nm); nm = n.bump(n.derau(28 * z, 8, .75), n.kali(ar, .7), .05 / z, nm)
     r = n.hit("ADD", n.attr("kasar"), n.rentang(n.derau(22 * z, 5, .7), .3, .7, -.10, .10)); lap = n.kali(n.hit("MAXIMUM", ks, p.get("lapis", .30)), n.hit("SUBTRACT", 1., ar, True))
     return n.jadi(n.pbr(Base_Color=w, Roughness=r, Normal=nm, Subsurface_Weight=n.attr("sss"), Subsurface_Radius=p.get("sss_warna", (.9, .55, .4)), Subsurface_Scale=p.get("sss_mm", .7) * S, Coat_Weight=lap, Coat_Roughness=n.rentang(ks, 0., .7, .34, .06), Coat_IOR=1.38,
-                        Transmission_Weight=n.attr("bening"), IOR=1.45, **n.bara(suhu, p.get("bara", 9.))))
+                        Transmission_Weight=n.attr("bening"), IOR=1.45, **n.bara(suhu, p.get("bara", 9.), p.get("dingin", False))))
 
 
 def es(p):
@@ -81,7 +82,7 @@ def selaput(p):
 
 
 def tanah(p):
-    n = N("tanah"); w = n.terang(n.attr("warna", True), n.rentang(n.derau(30, 8, .75), .28, .72, .55, 1.4)); nm = n.bump(n.derau(14, 10, .75), .8, .10); nm = n.bump(n.sel(45), .5, .03, nm); return n.jadi(n.pbr(Base_Color=w, Roughness=n.attr("kasar"), Normal=nm, **n.bara(n.attr("suhu"), p.get("bara", 9.))))
+    n = N("tanah"); w = n.terang(n.attr("warna", True), n.rentang(n.derau(30, 8, .75), .28, .72, .55, 1.4)); nm = n.bump(n.derau(14, 10, .75), .8, .10); nm = n.bump(n.sel(45), .5, .03, nm); return n.jadi(n.pbr(Base_Color=w, Roughness=n.attr("kasar"), Normal=nm, **n.bara(n.attr("suhu"), p.get("bara", 9.), p.get("dingin", False))))
 
 
 def salju(p):

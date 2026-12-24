@@ -75,5 +75,7 @@ def main(pr, berkas):
     for a, v in (("X", V[0]), ("Y", V[1])):
         d = round((v[2] - v[0]) * mm, 1); isi = a in U and not U[a]["resmi"]; print(f"{a} dari lembar {d} mm" + (", dipakai sebagai ukuran desain" if isi else ""))
         if isi: U[a]["resmi"] = d
+    b = pr["batas"]; b["p95_persen"] = min(b["p95_persen"], round(2 * Z / max(u["resmi"] for u in U.values() if u["resmi"]), 2))  # 2% tinggi: ekor atau sayap yang panjang tidak boleh melonggarkan batas kepala dan kaki
+    Path("ref/garis-lembar.json").write_text(json.dumps(dict(p95_persen=b["p95_persen"], garis={n: t["garis"] for n, t in T.items()})))  # pembanding untuk ukur
     pr["asal"] = "desain"; Path("kamera.json").write_text(json.dumps(dict(kamera=K, titik={}), indent=1)); Path("titik.json").write_text(json.dumps(T)); Path("proyek.json").write_text(json.dumps(pr, indent=1, ensure_ascii=False))
-    print(f"lembar lolos, {mm:.2f} mm per piksel. Kamera dan garis luar sudah ditulis: lewati r3d kamera, lanjut ke bentuk."); return 0
+    print(f"lembar lolos, {mm:.2f} mm per piksel, batas p95 {b['p95_persen']}% ukuran terpanjang. Kamera dan garis luar sudah ditulis: lewati r3d kamera, lanjut ke bentuk."); return 0

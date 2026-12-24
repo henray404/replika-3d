@@ -99,7 +99,7 @@ def rapatkan(v, t, target, putaran=6, maks=6_000_000):
 # ---------- sisik ----------
 def periksa_sisik(S, kepala, batas=.045):
     """Sisik yang terlalu besar membuat hewannya terbaca kecil. Iguana dan kaiman: median sisik badan kira-kira 1-4% panjang kepala."""
-    r = float(np.median(S)) / kepala; print(f"sisik: median {np.median(S):.2f} mm = {r:.1%} panjang kepala" + (f". TERLALU BESAR, paling banyak {batas:.1%}: hewannya akan terkesan kecil" if r > batas else "")); return r <= batas
+    r = float(np.median(S)) / kepala; print(f"sisik: median {np.median(S):.2f} mm = {r:.1%} panjang kepala" + (f". TERLALU BESAR, paling banyak {batas:.1%}: hewannya akan terkesan kecil" if r > batas else "") + (f". HAMPIR SERAGAM (p90/p10 {x:.1f}): bedakan ukuran di ukur(P) antara punggung, perut, leher, dan sendi" if (x := np.percentile(S, 90) / np.percentile(S, 10)) < 2 else "")); return r <= batas
 
 
 def sebar(v, t, ukur, awal=None, rapat=.72, benih=1, acak=.22):
@@ -156,24 +156,29 @@ def cat(P, N, A, pal, perut=0., belang=None, skala=1., bercak=.7):
     c = campur(c, p["perut"], np.clip(perut * (.8 + .25 * b2), 0, 1)); c = c * ((.78 + .44 * r[:, 3]) * (1 + .16 * fbm(P, 1.6 * skala, 3, 9.)))[:, None]
     b3 = halus(fbm(P, 5.5 * skala, 4, 31.) + .25 * derau(P, .8 * skala, 4.), .02, .17) * (.35 + .65 * halus(fbm(P, 24 * skala, 2, 41.), -.3, .3)); c = c * ((1 - bercak * b3 * (1 - .85 * perut)) * (1 - .35 * np.clip(-A["depan"], 0, .7)))[:, None]
     b4 = halus(fbm(P, 8 * skala, 5, 111.) + .22 * derau(P, .7 * skala, 113.), .10, .21) * (.3 + .7 * halus(fbm(P, 30 * skala, 2, 117.), -.35, .25)); c = campur(c, p.get("bercak", p["terang"] * 1.15), .75 * bercak * b4 * (1 - .5 * perut))  # bercak terang bertepi tegas, seperti di kulit kaiman
+    b5 = halus(derau(P, .34 * skala, 51.) + .5 * derau(P, .15 * skala, 52.) + .5 * fbm(P, 6 * skala, 3, 53.), .18, .5); b6 = halus(derau(P, .26 * skala, 55.) + .6 * fbm(P, 4 * skala, 3, 56.), .42, .62); c = c * (1 - .5 * bercak * b5)[:, None]; c = campur(c, p["terang"], .3 * bercak * b6)  # pigmen halus di dalam tiap sisik; tanpa ini terbaca seperti tanah liat
     a = np.clip(A["alur"] * 1.05 + .6 * A["retak"], 0, 1); c = campur(c, p["alur"] * (.6 + .8 * b2)[:, None], a * .82); c = c * (1 - .75 * A["lubang"])[:, None]
     aus = halus(A["tepi"], .1, .22) * halus(-A["tepi"], -.55, -.25) * halus(A["depan"], .0, .5) * halus(derau(P, 5. * skala, 3.) + .5 * derau(P, .9 * skala), -.3, .7); c = campur(c, p["aus"], .42 * aus)
     return np.clip(c, 0, 1), np.clip(.31 + .14 * fbm(P, 3. * skala, 3, 2.) + .10 * (r[:, 1] - .5) - .06 * aus + .22 * a, .2, 1)
 
 
-def elemen(jenis, P, N, A, warna, kasar, kuat=.5, daerah=1., skala=1.):
+def membara(P, A, luas, skala):
+    """Suhu 0..1 di celah sisik, luas 0..1 per titik. Celah yang lebarnya sama dan terangnya rata terbaca sebagai garis neon: tepinya digerogoti, lebarnya berubah, sebagian tersumbat, suhunya turun naik."""
+    gigit = .055 * derau(P, .55 * skala, 73.) + .035 * derau(P, .22 * skala, 74.); lebar = .012 + .13 * halus(derau(P, 2.2 * skala, 77.) + .5 * derau(P, .8 * skala, 78.), -.25, .9) ** 1.6; e = np.maximum(A["tepi"] + gigit, 0)
+    sumbat = halus(fbm(P, 2.4 * skala, 4, 71.), -.30, .42); panas = halus(fbm(P, 5.5 * skala, 3, 83.), -.55, .65); inti = np.exp(-(e / lebar) ** 2); lekah = halus(A["retak"], .45, 1.) * halus(derau(P, .7 * skala, 75.), -.1, .5)
+    return np.clip(luas * sumbat * (np.maximum(inti, .5 * lekah) * (.22 + .72 * panas) + .20 * panas * np.exp(-e / .16)), 0, 1)
+
+
+def elemen(jenis, P, N, A, warna, kasar, kuat=.5, daerah=1., skala=1., retak=0.):
     """Lapisan elemen di atas kulit biasa. Hasil (warna, kasar, atribut tambahan untuk bahan "kulit"). kuat 0..1 = luasnya, daerah 0..1 per titik = tempatnya.
-    None: tidak mengubah apa-apa. "es": bunga es berbutir di sisi atas dan sela. "api": sisik jadi arang, jelaga, dan retakan membara yang terputus-putus dengan suhu tidak rata."""
+    None: tidak mengubah apa-apa. "es": bunga es berbutir di sisi atas dan sela; retak 0..1 = luas retakan dingin yang menyala (beri dingin=True pada bahan "kulit" dan pada panggang). "api": sisik jadi arang, jelaga, dan retakan membara yang terputus-putus dengan suhu tidak rata."""
     n = len(P); r = A["acak"]; a = np.clip(A["alur"] + .6 * A["retak"], 0, 1); daerah = np.broadcast_to(np.asarray(daerah, float), n)
     if jenis is None or kuat <= 0: return warna, kasar, dict(suhu=np.zeros(n))
     if jenis == "es":
         f = halus(.75 * fbm(P, 15 * skala, 5, 12.) + .5 * N[:, 2] + .62 * a + .30 * derau(P, .55 * skala) + .22 * derau(P, .27 * skala, 3.) + .25 * (r[:, 0] - .5) + 1.3 * kuat, 1.25, 1.85) * daerah; butir = halus(derau(P, .33 * skala, 7.), -.4, .5)
-        return campur(warna, lin("#dfe8ec"), f * (.45 + .35 * butir)), np.clip(kasar + .25 * f, .2, 1), dict(suhu=np.zeros(n), embun=f)
+        return campur(warna, lin("#dfe8ec"), f * (.45 + .35 * butir)), np.clip(kasar + .25 * f, .2, 1), dict(suhu=membara(P, A, halus(fbm(P, 26 * skala, 4, 61.) + 1.5 * (retak - .5) + .25 * (r[:, 2] - .5), -.12, .42) * daerah, skala) if retak > 0 else np.zeros(n), embun=f)
     if jenis != "api": raise ValueError('elemen harus None, "es", atau "api"')
     luas = halus(fbm(P, 26 * skala, 4, 61.) + 1.5 * (kuat - .5) + .25 * (r[:, 2] - .5), -.12, .42) * daerah  # petak besar yang masih panas, tepinya tidak rata
-    # celah yang lebarnya sama dan terangnya rata terbaca sebagai garis neon: tepinya digerogoti, lebarnya berubah, sebagian tersumbat arang, suhunya turun naik
-    gigit = .055 * derau(P, .55 * skala, 73.) + .035 * derau(P, .22 * skala, 74.); lebar = .012 + .13 * halus(derau(P, 2.2 * skala, 77.) + .5 * derau(P, .8 * skala, 78.), -.25, .9) ** 1.6; e = np.maximum(A["tepi"] + gigit, 0)
-    sumbat = halus(fbm(P, 2.4 * skala, 4, 71.), -.30, .42); panas = halus(fbm(P, 5.5 * skala, 3, 83.), -.55, .65); inti = np.exp(-(e / lebar) ** 2); lekah = halus(A["retak"], .45, 1.) * halus(derau(P, .7 * skala, 75.), -.1, .5)
-    suhu = np.clip(luas * sumbat * (np.maximum(inti, .5 * lekah) * (.22 + .72 * panas) + .20 * panas * np.exp(-e / .16)), 0, 1)
+    suhu = membara(P, A, luas, skala)
     arang = np.clip(luas * (.65 + .5 * r[:, 1]) + .25 * halus(derau(P, 12 * skala, 91.), .1, .6) * daerah, 0, 1); abu = halus(fbm(P, 1.4 * skala, 5, 95.) + .4 * N[:, 2] + .35 * r[:, 3] + .5 * halus(-np.abs(A["tepi"] - .16), -.10, 0), .50, 1.05) * arang * (1 - halus(suhu, .03, .15)); jelaga = halus(fbm(P, 17 * skala, 4, 97.) + .9 * kuat, .25, .9) * (1 - .5 * arang)
     c = campur(warna, lin("#15110f") * (.7 + .8 * r[:, 3])[:, None], .88 * arang); c = campur(c, lin("#0d0b0a"), .55 * jelaga); c = campur(c, lin("#8d857c"), .55 * abu); return c, np.clip(kasar + .28 * arang + .22 * jelaga + .15 * abu, .2, .95), dict(suhu=suhu, arang=arang)

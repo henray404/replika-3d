@@ -40,19 +40,19 @@ Ini sama dengan GLB standar (meter, Y ke atas, depan +Z) setelah dibuka di Blend
 | `kisi <foto> x0 y0 x1 y1 [skala] [gamma]` | `ref/kisi.jpg` berlabel piksel asli. Naikkan gamma untuk tepi gelap di bayangan |
 | `jiplak <foto> [radius] [bagian...]` | `garis` di `proyek.json` dan `ref/jiplak.jpg`. Lihat gambarnya; di bayangan bisa menempel ke tepi yang salah, ulangi bagian itu dengan radius kecil |
 | `kamera` | `kamera.json` (kamera dan titik 3D) dan `titik.json`. Isi kamera: log fokus piksel, 3 angka putaran, 3 angka geseran. `SALAH` (terbalik, fokus terlalu pendek) membuatnya keluar 1; `PERINGATAN` (hampir sebidang, terlalu jauh, jarak tidak terkunci) tidak. Periksa jaraknya di sana sebelum lanjut |
-| `lembar <gambar>` | Untuk desain fiksi: `ref/depan.png`, `kiri.png`, `belakang.png`, lalu `kamera.json`, `titik.json`, dan `garis` otomatis. Menolak lembar yang tampaknya tidak cocok. Butuh `resmi` untuk Z |
+| `lembar <gambar>` | Untuk desain fiksi: `ref/depan.png`, `kiri.png`, `belakang.png`, lalu `kamera.json`, `titik.json`, dan `garis` otomatis. Menolak lembar yang tampaknya tidak cocok. Butuh `resmi` untuk Z. Menurunkan `p95_persen` sampai batasnya paling banyak 2% tinggi, dan menyimpan garis aslinya di `ref/garis-lembar.json` |
 | `pas [foto...]` | Menyetel parameter `bentuk.py` ke garis foto acuan dan ukuran resmi, menulis `param.json`. Kemajuannya ditulis tiap 5 detik. Keluar 1 kalau masih ada yang belum pas. Lihat bagian "Pencocok otomatis" |
-| `ukur` | tabel lulus/belum, `render/cek/*.png` (hijau foto, oranye model), `ringkas.json`. Kode keluar 1 kalau belum lulus atau modelnya berlubang (lihat "Lubang") |
+| `ukur` | tabel lulus/belum, `render/cek/*.png` (hijau foto, oranye model), `ringkas.json`. Kode keluar 1 kalau belum lulus atau modelnya berlubang (lihat "Lubang"). Untuk lembar desain: `LEMBAR DIUBAH` kalau ada titik lembar yang dibuang atau digeser, atau batasnya dilonggarkan; gagal selama `"alasan": {"<foto>" atau "batas": "..."}` di `proyek.json` belum diisi |
 | `cek [--zebra] [foto...]` | `render/banding.jpg` atau `render/zebra.jpg` |
 | `lihat [--zebra] [az,el[,zoom]...] [model]` | `render/lihat.jpg` atau `render/lihat_zebra.jpg` dari sudut bebas. az 0 = depan, 90 = sisi +X, 180 = belakang; el 90 = atas, -90 = bawah. Tanpa sudut: empat arah. Di PowerShell beri tanda kutip: `"30,25"` |
 | `warna [foto...]` | `render/warna.jpg`: render kecil dengan bahan dan cahaya `akhir`, plus beda warna di kotak `warna` |
 | `akhir [foto...]` | langsung kembali; selesai kalau `render/akhir.log` berisi SELESAI. Foto pertama jadi `preview.png` |
 | `coba` | Menjalankan semua aksi `coba.json` di panel dengan Chrome terpisah: tabel hasil dan `render/coba/*.png`. Butuh panel aktif (`buka.sh`). Yang seharusnya bergerak tetapi diam ditulis `Tidak bergerak` dan dihitung gagal. Gagal juga: putaran di luar 50-150% dari yang diminta, tombol geser yang bergerak kurang dari separuh `batas`-nya, dan dorongan tanpa `lulus` yang menggeser induknya lebih dari 5 mm. Engsel yang sudah di sasaran dijalankan sesudah percobaan ke sudut lain |
 | `makhluk <skrip.py> [...]` | Menjalankan skrip proyek dengan paket `makhluk`. Nama yang belum didefinisikan ditolak sebelum skrip mulai. Lihat `makhluk.md` |
-| `potret [nama,...] [persen] [sampel] [adegan.json]` | `render/p_<nama>.png` dari `render/adegan.json`, bawaan 40 persen dan 48 sampel. Foto yang punya `acuan` disandingkan di `render/sanding.jpg` |
+| `potret [nama,...] [persen] [sampel] [adegan.json]` | `render/p_<nama>.png` dari `render/adegan.json`, bawaan 40 persen dan 48 sampel. Semua foto yang punya `acuan` dan sudah pernah dirender disandingkan di `render/sanding.jpg`; yang tidak dirender kali ini bertanda "render lama" |
 | `tahap <nama>` | `waktu.jsonl`. Tahap referensi, kamera, bentuk, dan akhir dimulai otomatis oleh alatnya; `detail` dan `selesai` dipanggil sendiri |
 
-Render mengantre dengan render `r3d` dan Blender lain. Pekerjaan GPU selain Blender tidak terdeteksi, jadi cek sendiri.
+Render dan `panggang` mengantre dengan render `r3d` dan Blender lain. Kuncinya lepas sendiri kalau prosesnya mati. Pekerjaan GPU selain Blender tidak terdeteksi, jadi cek sendiri.
 Foto PNG atau WebP transparan diratakan ke latar polos oleh `unduh`, `kisi`, `jiplak`, dan `kamera`; aslinya di `ref/asli/`. Foto yang sudah ada di `kamera.json` tidak disentuh.
 Part berulang (tombol, baut, lubang) tidak butuh alat sendiri: di Sculta pakai `at=[(x,y,z), ...]`, atau `inst(part, at=..., rot=...)`.
 

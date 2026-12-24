@@ -1,6 +1,6 @@
 """Cek semua alat dengan jawaban yang sudah diketahui, tanpa internet. Blender dipakai untuk beberapa render kecil.
 uv run -q --no-project --with numpy --with scipy --with trimesh --with pillow --with opencv-python-headless python uji.py"""
-import json, re, tempfile
+import json, re, shutil, tempfile
 from pathlib import Path
 import cv2, numpy as np, trimesh
 import cek_foto as c, pas_foto as p
@@ -83,6 +83,12 @@ gambar("l.png"); gambar("pincang.png", 1.05); assert lb.main(pr(), "pincang.png"
 # penolakan harus menyebut ketinggian dan sisinya: tonjolan di kiri gambar depan, setinggi 40-60%, tidak ada di belakang
 I = cv2.imread("l.png"); m = (I.min(2) < 250); y = np.flatnonzero(m[:, :500].any(1)); a0, a1 = (int(y[-1] - f * np.ptp(y)) for f in (.6, .4)); I[a0:a1, 100:250] = (60, 90, 160); cv2.imwrite("sisi.png", I); h = lb.pisah(I)[2]; print("lembar pincang:", *h); assert len(h) == 1 and "ketinggian 40-60%" in h[0] and "kiri gambar depan" in h[0] and "depan lebih lebar" in h[0]
 I = cv2.imread("pincang.png"); I[:, 500:1000] = np.roll(I[:, 500:1000], -20, 0); h = " ".join(lb.pisah(I)[2]); assert "kiri 379 px" in h and "kiri 22 px di atas yang terendah" in h, h
+# titik lembar yang dibuang dan batas yang dilonggarkan: gagal tanpa alasan, tetap tercetak dengan alasan. Benda panjang mendapat batas dari tingginya
+q = pr(); q["ukuran"][1]["resmi"] = 900; lb.main(q, "l.png"); assert q["batas"]["p95_persen"] == .4, q["batas"]
+T = json.loads(Path("titik.json").read_text()); assert pj.lembar_utuh(q, T) == []; k = next(iter(T["kiri"]["garis"])); T["kiri"]["garis"][k] = T["kiri"]["garis"][k][5:]; assert pj.lembar_utuh(q, T) == ["lembar kiri"]
+q["batas"]["p95_persen"] = 1.5; assert pj.lembar_utuh(q, T) == ["lembar kiri", "lembar batas"]; q["alasan"] = {"kiri": "ujung ekor beda tinggi di dua tampak", "batas": "x"}
+with contextlib.redirect_stdout(io.StringIO()) as h: assert pj.lembar_utuh(q, T) == []
+assert "5 dari" in h.getvalue() and "Alasan: ujung ekor" in h.getvalue(); lb.main(pr(), "l.png")
 # titik nol lembar: tengah kotak luar, tanah Z = 0 (bola bawah menyentuh Z = 20 sebelum digeser)
 def selisih(t):
     m = benda(t); m.apply_translation((0, -(benda(0).bounds.mean(0)[1]), -20)); m.export("b.stl"); T = json.loads(Path("titik.json").read_text()); ada = []
@@ -207,10 +213,28 @@ for f in (O.cakar([(0, 0, 0), (0, 5, 3), (0, 10, 0)], [2, 1.6]), O.tanduk([(0, 0
     a, b, c = f; e = np.sort(b[:, [0, 1, 1, 2, 2, 0]].reshape(-1, 2), 1); assert (np.unique(e, axis=0, return_counts=True)[1] == 2).all() and {"warna", "kasar"} <= set(c) and all(len(z) == len(a) and np.isfinite(z).all() for z in c.values())
 b = O.pecahan((0, 0, 0), (0, 0, 10), 2)[2]["beku"]; print(f"es: {b.mean():.0%} buram"); assert b.mean() < .3 and len(O.isi_es((0, 0, 0), (0, 0, 10), 2)[3]) == 30
 s = O.selaput([(0, 0, 0), (0, 0, 40)], [(0, 0, 0), (30, 0, 30)], 60, 50)[2]["tembus"]; assert s.mean(1).std() > .3 * s.mean()  # tidak rata
+x = K.elemen("es", v2, K.normal(v2, t2), A, w, r, retak=.8)[2]; assert x["suhu"].max() > .3 and not K.elemen("es", v2, K.normal(v2, t2), A, w, r)[2]["suhu"].any()  # retakan dingin hanya kalau diminta
+for a, b, _ in O.bola_mata(np.zeros(3), np.eye(3), 4, n=20, m=30): assert len(np.unique(a.round(6), axis=0)) == len(a) == 19 * 30 + 1 and np.linalg.norm(K.normal(a, b), axis=1).min() > .99  # satu titik di kutub
+gusi = lambda P: P[:, 2]; g = np.c_[np.linspace(0, 60, 30), np.zeros(30), np.linspace(-3, 4, 30)]; N_ = 28 * 44 + 2
+def akar(**k): x = O.deret_gigi(g, (0, 0, 1), (0, -1, 0), 16, 7, 100, benih=1, **k)[0]; return [(q[:28, 2].max(), q[:, 2].max()) for q in np.split(x, len(x) // N_)]
+A0, A1 = akar(), akar(gusi=gusi); print(f"pangkal gigi tertinggi {max(a for a, _ in A0):+.1f} mm, dengan gusi {max(a for a, _ in A1):+.1f} mm"); assert max(a for a, _ in A0) > 1 and max(a for a, _ in A1) < 0 < min(b for _, b in A1)  # garis gusi yang miring tidak membuat gigi melayang atau tenggelam
+a, b, _ = O.selaput([(0, 0, 0), (0, 60, 20), (0, 120, 30)], [(0, 0, 0), (50, 40, 10), (90, 70, 20)], 120, 100); c, e = G.ringankan(a, b, 3000); assert len(e) <= 3300 and abs(c[e].reshape(-1, 3).max(0) - a.max(0)).max() < 1e-3  # ujung selaput tidak menyusut
 try: K.elemen("listrik", v2, None, A, w, r); raise SystemExit("elemen salah harus ditolak")
 except ValueError: pass
 """); h = r3d("makhluk", "alat.py"); print(h.stdout.strip()); assert h.returncode == 0, h.stderr[-2000:]
 Path("salah.py").write_text("a = tidak_ada\n"); h = r3d("makhluk", "salah.py"); assert h.returncode == 1 and "undefined name" in h.stderr
-j = json.loads(Path("render/adegan.json").read_text()); j["foto"]["samping"]["acuan"] = "acuan.png"; Path("render/adegan.json").write_text(json.dumps(j)); h = r3d("potret", "samping", "12", "6"); assert h.returncode == 0, h.stdout + h.stderr[-2000:]
-g = cv2.imread("render/p_samping.png").astype(float); assert g.shape == (144, 192, 3) and g[60:90, 60:120].std() > 5 and cv2.imread("render/sanding.jpg").shape[1] == 1800
+# kunci render: panggang menunggu selama proses lain memegangnya, dan langsung jalan begitu proses itu mati mendadak
+Path("panggang.py").write_text("""import numpy as np, trimesh
+from makhluk import panggang as G
+b = trimesh.creation.icosphere(subdivisions=2, radius=10); v, t = np.array(b.vertices), np.array(b.faces); G.panggang([dict(nama="B", v=v, t=t, penuh=dict(v=v, t=t, warna=np.full((len(v), 3), .5), kasar=np.full(len(v), .5)))], 64); print("panggang selesai", flush=True)
+""")
+A_ = subprocess.Popen([sys.executable, "-c", "import sistem, time\nwith sistem.gpu(0): print('pegang', flush=True); time.sleep(600)"], cwd=Path(pj.__file__).parent, stdout=subprocess.PIPE, text=True)
+while "pegang" not in (b := A_.stdout.readline()): assert b, "pemegang kunci mati"
+B_ = subprocess.Popen([sys.executable, pj.__file__, "makhluk", "panggang.py"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+try:
+    b = B_.stdout.readline(); assert "menunggu" in b, b
+    time.sleep(3); assert B_.poll() is None; A_.kill(); A_.wait(); t = time.time(); b = B_.communicate(timeout=120)[0]; assert B_.returncode == 0 and "panggang selesai" in b, b; print(f"kunci render: panggang menunggu, jalan {time.time() - t:.1f} detik sesudah pemegangnya dimatikan")
+finally: [x.kill() for x in (A_, B_) if x.poll() is None]
+j = json.loads(Path("render/adegan.json").read_text()); j["foto"]["samping"]["acuan"] = j["foto"]["mata"]["acuan"] = "acuan.png"; shutil.copy("acuan.png", "render/p_mata.png"); Path("render/adegan.json").write_text(json.dumps(j)); h = r3d("potret", "samping", "12", "6"); assert h.returncode == 0, h.stdout + h.stderr[-2000:]
+g = cv2.imread("render/p_samping.png").astype(float); assert g.shape == (144, 192, 3) and g[60:90, 60:120].std() > 5 and cv2.imread("render/sanding.jpg").shape[:2] == (675 * 2, 1800)  # render mata yang lama tetap ikut
 print("lulus")

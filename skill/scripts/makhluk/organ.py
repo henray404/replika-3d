@@ -47,16 +47,23 @@ def gigi(P, r, benih=0, aus=.5, noda=.6, sisi=28, n=44, pipih=.82, pal=dict(pang
     return v, F, dict(warna=np.clip(c, 0, 1), kasar=np.clip(.22 + .34 * noda * k + .12 * derau(X, .7, 6.) + .2 * sumbing, .12, .8), basah=.55 * (1 - .5 * Q) * (1 - .6 * k), sss=.22 * (1 - .5 * k))
 
 
-def deret_gigi(garis, turun, luar, n, panjang, kepala, benih=0, batas=.07, tegak=.18, **k):
+def deret_gigi(garis, turun, luar, n, panjang, kepala, benih=0, batas=.07, tegak=.18, gusi=None, **k):
     """Sebaris gigi sepanjang garis gusi [m, 3], dari depan ke belakang. panjang = yang terbesar; kepala = panjang kepala mm.
-    Panjang dibatasi 7% kepala (kaiman kira-kira 6%), ukurannya bercampur, ada yang tanggal, baru tumbuh, miring, dan patah. turun, luar = arah satuan, satu atau per titik garis."""
+    Panjang dibatasi 7% kepala (kaiman kira-kira 6%), ukurannya bercampur, ada yang tanggal, baru tumbuh, miring, dan patah. turun, luar = arah satuan, satu atau per titik garis.
+    gusi = SDF badan f(P). Isi selalu: tiap gigi digeser sepanjang turun sampai pangkalnya tertanam. Tanpa itu garis yang meleset sedikit membuat gigi melayang atau tenggelam. noda dan aus diisi sendiri, jangan dikirim lagi."""
     if panjang > batas * kepala: print(f"gigi {panjang:.1f} mm dipotong jadi {batas * kepala:.1f} mm ({batas:.0%} panjang kepala)", file=sys.stderr); panjang = batas * kepala
-    g = np.random.default_rng(benih); L = []; garis = np.asarray(garis, float); turun, luar = (np.broadcast_to(np.asarray(a, float), garis.shape) for a in (turun, luar)); s = np.linspace(.01, .99, n) + g.normal(0, .22 / n, n); x = np.linspace(0, 1, len(garis)); di = lambda A, q: np.array([np.interp(q, x, A[:, j]) for j in range(3)]); maju = sat(np.gradient(garis, axis=0))
+    g = np.random.default_rng(benih); L = []; garis = np.asarray(garis, float); turun, luar = (np.broadcast_to(np.asarray(a, float), garis.shape) for a in (turun, luar)); s = np.linspace(.01, .99, n) + g.normal(0, .22 / n, n); x = np.linspace(0, 1, len(garis)); di = lambda A, q: np.array([np.interp(q, x, A[:, j]) for j in range(3)]); maju = sat(np.gradient(garis, axis=0)); geser = np.linspace(-.12, .12, 97) * kepala; lepas = 0
     for i, q in enumerate(np.clip(s, 0, 1)):
         nasib = g.random()
         if nasib < .07: continue
         l = panjang * np.clip(.30 + .55 * np.abs(np.sin(i * 1.9 + benih)) ** 1.5 * (1 - .5 * q) + g.normal(0, .10), .20, 1.) * (g.uniform(.3, .55) if nasib < .20 else 1); r = l * g.uniform(.17, .23) + .02 * panjang; p, d, o, m = di(garis, q), sat(di(turun, q)), sat(di(luar, q)), di(maju, q); mr = g.normal(0, .09)
+        if gusi is not None:  # perpotongan terdekat dengan permukaan gusi, dilihat dari luar ke akar
+            h = np.asarray(gusi(p - d * geser[:, None])) < -.5 * r; j = np.flatnonzero(~h[:-1] & h[1:]) + 1
+            if not len(j): lepas += 1; continue
+            p = p - d * geser[j[np.abs(geser[j]).argmin()]]
         L.append(gigi([p - d * .25 * l, p + d * .45 * l + o * (tegak * .6 + mr) * l, p + d * l + o * tegak * .5 * l + m * (.16 + g.normal(0, .07)) * l], r, benih=benih * 100 + i, aus=np.clip(g.normal(.5, .25), .1, 1), noda=np.clip(g.normal(.6, .2), .15, 1), **k))
+    if lepas: print(f"{lepas} gigi dibuang: tidak ada gusi dalam {.12 * kepala:.1f} mm dari garisnya, periksa garis dan arah turun", file=sys.stderr)
+    if not L: raise ValueError("tidak ada gigi yang mengenai gusi")
     return satukan(L)
 
 
@@ -72,9 +79,11 @@ def cakar(P, r, benih=0, aus=.5, sisi=44, n=90, pipih=.72, pal=dict(pangkal="#24
 
 
 def tanduk(P, r, benih=0, sisi=56, n=170, pal=dict(pangkal="#2a2521", tengah="#544a40", ujung="#8d8069"), cincin_=22, bening=0., mulai=.5):
-    """Tanduk keratin bercincin tumbuh. bening > 0 = ujungnya tembus cahaya mulai dari letak "mulai"."""
+    """Tanduk keratin bercincin tumbuh; jarak dan dalamnya cincin tidak rata. P = titik dari pangkal ke ujung, r = jari-jari di tiap titik kecuali yang terakhir, jadi satu lebih pendek daripada P (ujungnya dihitung sendiri). bening > 0 = ujungnya tembus cahaya mulai dari letak "mulai"."""
     t, q, C, T, E, B = rangka(P, n); w = np.arange(sisi) * 2 * np.pi / sisi; R = PchipInterpolator(t, [*r, .12 * r[-1]])(q); G, W = np.repeat(q, sisi), np.tile(w, n); arah = E[:, None] * np.cos(w)[None, :, None] + B[:, None] * np.sin(w)[None, :, None]; Vq = (C[:, None] + arah * R[:, None, None]).reshape(-1, 3); k = r[0]
-    gel = (1 - np.abs(((G * cincin_ + .35 * derau(Vq, k, benih * 2.)) % 1) * 2 - 1)) ** .6; serat = punggung(np.c_[np.cos(W) * 3, np.sin(W) * 3, G * 4 + benih], .55, 3); h = (.055 * gel * (1 - .75 * G) + .05 * (serat - .5) + .06 * fbm(Vq, .6 * k, 3, benih * 1.)) * np.repeat(R, sisi)
+    a = np.random.default_rng(benih); m = int(cincin_); s = np.r_[0, np.cumsum(a.uniform(.4, 1.6, m))]; u = np.interp(G, s / s[-1], np.arange(m + 1)) + .35 * derau(Vq, k, benih * 2.)
+    dalam = a.uniform(.25, 1., m + 3)[np.clip(np.round(u).astype(int) + 1, 0, m + 2)] * (1 - .7 * halus(derau(np.c_[np.cos(W), np.sin(W), G * m * .35 + benih], .9, 4.), -.1, .5)); gel = 1 - dalam * (1 - (1 - np.abs((u % 1) * 2 - 1)) ** .6)  # alur di bilangan bulat, sebagian hanya separuh lingkar
+    serat = punggung(np.c_[np.cos(W) * 3, np.sin(W) * 3, G * 4 + benih], .55, 3); h = (.055 * gel * (1 - .75 * G) + .05 * (serat - .5) + .06 * fbm(Vq, .6 * k, 3, benih * 1.)) * np.repeat(R, sisi)
     v, F = cincin((Vq + arah.reshape(-1, 3) * h[:, None]).reshape(n, sisi, 3)); G, serat, gel = np.r_[G, 0, 1], np.r_[serat, .5, .5], np.r_[gel, .5, .5]; m = halus(G + .10 * fbm(v, 1.2 * k, 3, benih * 1.3), mulai - .28, mulai + .3)
     c = campur(lin(pal["pangkal"]), lin(pal["tengah"]), np.clip(.2 + .5 * G + .45 * (serat - .5), 0, 1)) * (.62 + .5 * gel)[:, None]; return v, F, dict(warna=campur(c, lin(pal["ujung"]), m), kasar=.46 - .22 * m * (bening > 0) + .1 * (1 - gel), basah=0 * G, sss=.05 + .25 * m * (bening > 0), bening=bening * m)
 
@@ -88,12 +97,13 @@ def bola_mata(pusat, sumbu, R, iris=1.0, cekung=.16, n=150, m=200):
         if kornea: z = z + R * .035 * halus(-th, -iris * 1.05, -.1)
         else: k = 1 - halus(th, iris - .10, iris + .02); z = z - k * (z - R * .955 * np.cos(iris) - R * cekung * .25 * (th / iris) ** 2 * k) * .72
         v = np.stack([p[:, None] * np.cos(ph), p[:, None] * np.sin(ph), z[:, None] * np.ones(m)], -1).reshape(-1, 3) @ s + pusat; j = np.arange(m); a = np.arange(n - 1)[:, None] * m + j; b = np.arange(n - 1)[:, None] * m + (j + 1) % m; F = np.vstack([np.stack([a, a + m, b + m], -1).reshape(-1, 3), np.stack([a, b + m, b], -1).reshape(-1, 3)])
-        q = (th / iris * .42)[:, None]; O.append((v, F if np.linalg.det(s) > 0 else F[:, ::-1], {} if kornea else dict(uv=np.stack([.5 + q * np.cos(ph), .5 + q * np.sin(ph)], -1).reshape(-1, 2))))
+        v = v[m - 1:]; F = np.maximum(F - (m - 1), 0); F = F[F[:, 0] != F[:, 2]]  # satu titik di kutub: titik kembar bernormal nol dan terlihat sebagai bintik hitam
+        q = (th / iris * .42)[:, None]; O.append((v, F if np.linalg.det(s) > 0 else F[:, ::-1], {} if kornea else dict(uv=np.stack([.5 + q * np.cos(ph), .5 + q * np.sin(ph)], -1).reshape(-1, 2)[m - 1:])))
     return O
 
 
-def iris_tex(ke, n=1400, benih=8, celah=(.05, .80), miring=0., bintik=.9, pal=dict(luar="#4a3214", tengah="#a8762c", dalam="#e2c27a", urat="#1c1208", emas="#c9973f", putih="#5d5048")):
-    """Tekstur iris reptil: serat, urat, bintik, lingkar gelap, pupil. celah = (setengah lebar, setengah tinggi) pupil terhadap jari-jari iris; sama besar = pupil bulat."""
+def iris_tex(ke, n=1400, benih=8, celah=(.05, .80), miring=0., bintik=.2, pal=dict(luar="#4a3214", tengah="#a8762c", dalam="#e2c27a", urat="#1c1208", emas="#c9973f", putih="#5d5048")):
+    """Tekstur iris reptil: serat, urat, bintik, lingkar gelap, pupil. celah = (setengah lebar, setengah tinggi) pupil terhadap jari-jari iris; sama besar = pupil bulat. bintik di atas kira-kira 0.4 menjadi pola cacing."""
     y, x = np.mgrid[:n, :n] / (n - 1.) * 2 - 1; y = -y; x, y = x * np.cos(miring) - y * np.sin(miring), x * np.sin(miring) + y * np.cos(miring); r = np.hypot(x, y) / .84; a = np.arctan2(y, x); im = lambda q: q.reshape(n, n); K = lambda f, g, s: np.stack([np.cos(a) * f, np.sin(a) * f, r * g + s], -1).reshape(-1, 3); W = np.stack([x, y, 0 * x], -1).reshape(-1, 3) * 10
     serat = im(punggung(K(6., 1.1, benih), .62, 4)); jurai = im(fbm(K(3., 2.4, benih + 3), 1.1, 4)); urat = im(punggung(W + .5 * np.stack([derau(W, 1.1, 2.), derau(W, 1.1, 5.), 0 * W[:, 0]], 1), 1.7, 3, 4.)); bt = im(punggung(W, .30, 3, 9.)) + .6 * im(fbm(W, .55, 4, 6.))
     c = campur(lin(pal["luar"]), lin(pal["tengah"]), halus(1 - r + .22 * jurai, .05, .5)); c = campur(c, lin(pal["dalam"]), np.clip(halus(1 - r + .25 * jurai, .35, .85) * .8 + .5 * (serat - .55), 0, 1)); c = campur(c * (.55 + .3 * serat)[..., None], lin(pal["dalam"]), bintik * halus(bt, .44, .80) * (.55 + .45 * halus(r, .1, .5))); c = c * (1 - .72 * halus(-bt, -.42, -.1) * bintik)[..., None]

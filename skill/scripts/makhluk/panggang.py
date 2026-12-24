@@ -1,21 +1,24 @@
 """Model panel: jala ringan bertekstur dari model penuh. Normal, warna, kekasaran, bayangan sela, dan pijar dipindah dari titik rapat ke atlas UV. Dikerjakan paling akhir, sesudah render lulus."""
-import io
+import io, sys
 from pathlib import Path
 import numpy as np
 from PIL import Image
 from scipy.ndimage import distance_transform_edt
+from sistem import gpu
 from .kulit import INTI, cKDTree, campur, halus, lin, normal, rame, sat
 
 PIJAR = [(0., "#000000"), (.35, "#8a1503"), (.65, "#ff5a10"), (1., "#ffc860")]
+PIJAR_DINGIN = [(0., "#000000"), (.35, "#0b3a7a"), (.65, "#2f8fe0"), (1., "#c4ecff")]
 
 
 def ringankan(v, t, sasaran):
-    """Sederhanakan sampai kira-kira sasaran segitiga."""
+    """Sederhanakan sampai kira-kira sasaran segitiga. Tepi terbuka (selaput) tidak disentuh; tanpa itu ujungnya menyusut."""
     import fast_simplification as fs
     a, b = np.asarray(v, np.float32), np.asarray(t, np.int32)
     for k in (4, 7, 10, 14):  # potongan bersisi datar sering berhenti sebelum sasaran
         if len(b) <= sasaran * 1.1: break
-        a, b = fs.simplify(a, b, target_reduction=1 - sasaran / len(b), agg=k); b = b.astype(np.int32)
+        a, b = fs.simplify(a, b, target_reduction=1 - sasaran / len(b), agg=k, preserve_border=True); b = b.astype(np.int32)
+    if len(b) > sasaran * 1.1: print(f"ringankan berhenti di {len(b)} segitiga, sasaran {sasaran}: selaput dibuat ulang dengan nu dan nv kecil", file=sys.stderr)
     return a.astype(float), b.astype(np.int64)
 
 
@@ -71,14 +74,19 @@ def gambar(a, mutu=84, ukuran=None):
     im = Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8).squeeze()).convert("RGB"); im = im.resize((ukuran,) * 2, 3) if ukuran and ukuran < im.width else im; f = io.BytesIO(); im.save(f, "JPEG", quality=mutu, subsampling=0 if mutu > 86 else 2); f.seek(0); return Image.open(f)
 
 
-def panggang(part, res=2048, nama="kulit"):
-    """part = [dict(nama, v, t, penuh=dict(v, t, warna, kasar, ...) atau npz, f=SDF kalau ada)], v dan t = jala ringan. Satu atlas, satu bahan. Hasil daftar siap untuk glb()."""
+def panggang(part, res=2048, nama="kulit", dingin=False):
+    """part = [dict(nama, v, t, penuh=dict(v, t, warna, kasar, ...) atau npz, f=SDF kalau ada)], v dan t = jala ringan. Satu atlas, satu bahan. Hasil daftar siap untuk glb().
+    dingin = retakan biru. Mengantre dengan render r3d: keduanya bersamaan memenuhi memori dan membuat sebagian render hitam."""
+    with gpu(600): return _panggang(part, res, nama, PIJAR_DINGIN if dingin else PIJAR)
+
+
+def _panggang(part, res, nama, pijar):
     from trimesh.visual.material import PBRMaterial
     S = []
     for d in part:
         A = d["penuh"]; A = dict(A if isinstance(A, dict) else np.load(A)); A["n"] = normal(A["v"], A["t"]); A["ao"] = bayangan(d["f"], A["v"], A["n"], A.get("alur", 0.)) if d.get("f") else 1 - .45 * np.asarray(A.get("alur", np.zeros(len(A["v"])))); S.append(A)
     Q = bungkus([(d["v"], d["t"], normal(d["v"], d["t"])) for d in part], res); H = pindah([texel(*q, res) for q in Q], S, res, ("warna", "kasar", "ao", "suhu")); orm = gambar(np.concatenate([H["ao"], H["kasar"], 0 * H["ao"]], -1), 82, res // 2); par = {}
-    if H["suhu"].max() > .02: T = np.stack([np.interp(H["suhu"][..., 0], [x for x, _ in PIJAR], [srgb(lin(h))[k] for _, h in PIJAR]) for k in range(3)], -1); par = dict(emissiveTexture=gambar(T * halus(H["suhu"], .02, .2), 82, res // 2), emissiveFactor=[1.] * 3)
+    if H["suhu"].max() > .02: T = np.stack([np.interp(H["suhu"][..., 0], [x for x, _ in pijar], [srgb(lin(h))[k] for _, h in pijar]) for k in range(3)], -1); par = dict(emissiveTexture=gambar(T * halus(H["suhu"], .02, .2), 82, res // 2), emissiveFactor=[1.] * 3)
     m = PBRMaterial(name=nama, baseColorFactor=[255] * 4, baseColorTexture=gambar(srgb(H["warna"]) * (.8 + .2 * H["ao"]), 86), normalTexture=gambar(H["normal"], 84), metallicRoughnessTexture=orm, occlusionTexture=orm, metallicFactor=1., roughnessFactor=1., **par); return [(d["nama"], m, *q) for d, q in zip(part, Q)]
 
 
